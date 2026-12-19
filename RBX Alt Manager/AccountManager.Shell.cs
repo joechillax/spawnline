@@ -1153,22 +1153,19 @@ namespace RBX_Alt_Manager
             if (CloseAction != "ask") return CloseAction;
             string result = "cancel";
             using (var f = new Form { Text = "Close Spawnline", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false,
-                StartPosition = FormStartPosition.CenterParent, BackColor = Pal.Bg, ClientSize = new Size(S(460), S(196)), KeyPreview = true })
+                StartPosition = FormStartPosition.CenterParent, BackColor = Pal.Bg, ClientSize = new Size(S(460), S(160)), KeyPreview = true })
             {
                 SetDarkBar(f.Handle);
                 f.Controls.Add(new Label { Text = "Close Spawnline?", Font = FontTitle, ForeColor = Pal.Text, AutoSize = true, Location = new Point(S(22), S(16)) });
                 f.Controls.Add(new Label { Text = "In the background, Multi Roblox, Auto Rejoin and the Roblox launcher keep working. Open it again from the tray icon.",
                     Font = FontBody, ForeColor = Pal.Sub, Location = new Point(S(24), S(54)), Size = new Size(S(414), S(40)) });
-                var remember = new CheckBox { Text = "Don't ask again (change it in Settings > General)", Font = FontBody, ForeColor = Pal.Sub, AutoSize = true, Location = new Point(S(24), S(104)) };
-                f.Controls.Add(remember);
-                var bg = new ShellButton { Text = "Run in background", Kind = ShellButton.Style.Primary, Size = new Size(S(176), S(36)), Location = new Point(S(24), S(140)) };
-                var quit = new ShellButton { Text = "Close completely", Kind = ShellButton.Style.Secondary, Size = new Size(S(160), S(36)), Location = new Point(S(212), S(140)) };
+                var bg = new ShellButton { Text = "Run in background", Kind = ShellButton.Style.Primary, Size = new Size(S(176), S(36)), Location = new Point(S(24), S(104)) };
+                var quit = new ShellButton { Text = "Close completely", Kind = ShellButton.Style.Secondary, Size = new Size(S(160), S(36)), Location = new Point(S(212), S(104)) };
                 bg.Click += (s, e) => { result = "tray"; f.Close(); };
                 quit.Click += (s, e) => { result = "exit"; f.Close(); };
                 f.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) f.Close(); else if (e.KeyCode == Keys.Enter) { result = "tray"; f.Close(); } };
                 f.Controls.Add(bg); f.Controls.Add(quit);
                 f.ShowDialog(Visible ? this : null);
-                if (remember.Checked && result != "cancel") { General.Set("CloseAction", result); IniSettings.Save("SpawnlineSettings.ini"); }
             }
             return result;
         }
