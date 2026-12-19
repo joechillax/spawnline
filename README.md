@@ -1,6 +1,6 @@
 # Spawnline
 
-![Spawnline: run many Roblox accounts at once](docs/preview.png)
+![Spawnline: enhances your Roblox](docs/preview.png)
 
 Run many Roblox accounts at the same time, from one window.
 
