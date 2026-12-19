@@ -31,7 +31,7 @@ $assets = @($exe)
     $assets += $zip
 }
 # Bridge release v1.0.27 (old installs from before the 1.0.0 reset update through it): while it exists it stays Latest and gets each new build
-& $gh release view v1.0.27 --repo $repo *> $null; $bridge = $LASTEXITCODE -eq 0
+$bridge = $false; try { & $gh release view v1.0.27 --repo $repo 2>$null | Out-Null; $bridge = $LASTEXITCODE -eq 0 } catch { }  # "release not found" on stderr throws under Stop
 & $gh release create "v$Version" @assets --repo $repo --verify-tag --title "Spawnline $Version" --latest=$(-not $bridge) --notes $(if ($Notes) { $Notes } else { "Spawnline $Version" })
 if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
 if ($bridge -and "v$Version" -ne 'v1.0.27') { & $gh release upload v1.0.27 @assets --repo $repo --clobber; if ($LASTEXITCODE -ne 0) { throw "Bridge upload failed" } }
