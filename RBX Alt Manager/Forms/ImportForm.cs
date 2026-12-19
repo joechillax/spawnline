@@ -1,5 +1,6 @@
 ﻿using RBX_Alt_Manager.Forms;
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace RBX_Alt_Manager
@@ -11,6 +12,7 @@ namespace RBX_Alt_Manager
             AccountManager.SetDarkBar(Handle);
 
             InitializeComponent();
+            this.Rescale(); Load += (s, e) => ShellSkin.Restyle(this); // Spawnline look
         }
 
         public void ApplyTheme()
@@ -32,7 +34,7 @@ namespace RBX_Alt_Manager
                     if (!(control is CheckBox)) control.BackColor = ThemeEditor.ButtonsBackground;
                     control.ForeColor = ThemeEditor.ButtonsForeground;
                 }
-                else if (control is TextBox || control is RichTextBox || control is Label)
+                else if (control is TextBox || control is RichTextBox)
                 {
                     if (control is Classes.BorderedTextBox)
                     {
@@ -48,6 +50,11 @@ namespace RBX_Alt_Manager
 
                     control.BackColor = ThemeEditor.TextBoxesBackground;
                     control.ForeColor = ThemeEditor.TextBoxesForeground;
+                }
+                else if (control is Label)
+                {
+                    control.BackColor = ThemeEditor.LabelTransparent ? Color.Transparent : ThemeEditor.LabelBackground;
+                    control.ForeColor = ThemeEditor.LabelForeground;
                 }
                 else if (control is ListBox)
                 {
@@ -65,8 +72,19 @@ namespace RBX_Alt_Manager
 
         private void ImportButton_Click(object sender, EventArgs e)
         {
-            foreach (string Token in Accounts.Text.Split('\n'))
-                AccountManager.AddAccount(Token);
+            string[] List = Accounts.Text.Split('\n');
+
+            Accounts.Text = string.Empty;
+
+            foreach (string Token in List)
+            {
+                Account NewAccount = AccountManager.AddAccount(Token);
+
+                if (NewAccount != null)
+                    Accounts.Text += $"Added {NewAccount.Username}";
+                else
+                    Accounts.Text += $"Failed to add {Token}";
+            }
         }
     }
 }

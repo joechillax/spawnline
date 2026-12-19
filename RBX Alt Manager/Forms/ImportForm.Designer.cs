@@ -51,7 +51,7 @@
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(306, 13);
             this.label1.TabIndex = 1;
-            this.label1.Text = "Import Accounts by ROBLOSECURITY, separated by new lines";
+            this.label1.Text = "Paste .ROBLOSECURITY cookies, one per line.";
             // 
             // ImportButton
             // 
@@ -68,7 +68,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(597, 195);
+            this.ClientSize = new System.Drawing.Size(597, 204);
             this.Controls.Add(this.ImportButton);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.Accounts);

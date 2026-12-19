@@ -4,12 +4,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("RBX Alt Account Manager")]
-[assembly: AssemblyDescription("Created by ic3w0lf")]
+[assembly: AssemblyTitle("Spawnline")]
+[assembly: AssemblyDescription("Spawnline by joechillax, based on Roblox Account Manager by ic3w0lf22 (GPL-3.0)")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("ic3")]
-[assembly: AssemblyProduct("RBX Alt Manager")]
-[assembly: AssemblyCopyright("Copyright © ic3 2021")]
+[assembly: AssemblyCompany("joechillax")]
+[assembly: AssemblyProduct("Spawnline")]
+[assembly: AssemblyCopyright("Copyright © ic3 2023")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -32,4 +32,4 @@ using System.Runtime.InteropServices;
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.26.0")] // Spawnline version: publish.ps1 sets it and tags the release v<major.minor.patch>

@@ -1,7 +1,7 @@
-﻿#pragma warning disable CS0618
-
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using RBX_Alt_Manager.Classes;
+using RBX_Alt_Manager.Forms;
 using RestSharp;
 using System;
 using System.Collections.Generic;
@@ -9,8 +9,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 using System.Windows.Forms;
 
 namespace RBX_Alt_Manager
@@ -27,21 +29,27 @@ namespace RBX_Alt_Manager
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string Group { get; set; } = "Default";
         public long UserID;
         public Dictionary<string, string> Fields = new Dictionary<string, string>();
+        public DateTime LastAttemptedRefresh;
         [JsonIgnore] public DateTime PinUnlocked;
         [JsonIgnore] public DateTime TokenSet;
         [JsonIgnore] public DateTime LastAppLaunch;
         [JsonIgnore] public string CSRFToken;
+        [JsonIgnore] public UserPresence Presence;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
 
         public int CompareTo(Account compareTo)
         {
             if (compareTo == null)
                 return 1;
-
             else
                 return Group.CompareTo(compareTo.Group);
         }
 
-        private string BrowserTrackerID;
+        public string BrowserTrackerID;
+        // old launcher: "-b <id>"; protocol launch (roblox-player:, also via Bloxstrap/Fishstrap): "browsertrackerid:<id>"
+        internal const string TrackerPattern = @"(?:\-b |browsertrackerid[:=])(\d+)";
 
         public string Alias
         {
@@ -52,7 +60,7 @@ namespace RBX_Alt_Manager
                     return;
 
                 _Alias = value;
-                AccountManager.DelayedSaveAccounts();
+                AccountManager.SaveAccounts();
             }
         }
         public string Description
@@ -64,7 +72,7 @@ namespace RBX_Alt_Manager
                     return;
 
                 _Description = value;
-                AccountManager.DelayedSaveAccounts();
+                AccountManager.SaveAccounts();
             }
         }
         public string Password
@@ -76,44 +84,45 @@ namespace RBX_Alt_Manager
                     return;
 
                 _Password = value;
-                AccountManager.DelayedSaveAccounts();
+                AccountManager.SaveAccounts();
             }
         }
 
         public Account() { }
 
-        public Account(string Token)
+        public Account(string Cookie, string AccountJSON = null)
         {
-            RestRequest DataRequest = new RestRequest("my/account/json", Method.GET);
+            SecurityToken = Cookie;
+            
+            AccountJSON ??= AccountManager.MainClient.Execute(MakeRequest("my/account/json", Method.Get)).Content;
 
-            DataRequest.AddCookie(".ROBLOSECURITY", Token);
-
-            IRestResponse response = AccountManager.MainClient.Execute(DataRequest);
-
-            if (response.StatusCode == HttpStatusCode.OK && Utilities.TryParseJson(response.Content, out AccountJson Data))
+            if (!string.IsNullOrEmpty(AccountJSON) && Utilities.TryParseJson(AccountJSON, out AccountJson Data))
             {
                 Username = Data.Name;
                 UserID = Data.UserId;
 
                 Valid = true;
-                SecurityToken = Token;
 
                 LastUse = DateTime.Now;
+
+                AccountManager.LastValidAccount = this;
             }
         }
+
+        // Body-less POSTs need AddStringBody("{}", DataFormat.Json): RestSharp 112 sends no Content-Type without a body and Roblox replies 415.
+        public RestRequest MakeRequest(string url, Method method = Method.Get) => new RestRequest(url, method).AddCookie(".ROBLOSECURITY", SecurityToken, "/", ".roblox.com");
 
         public bool GetAuthTicket(out string Ticket)
         {
             Ticket = string.Empty;
 
-            RestRequest request = new RestRequest("/v1/authentication-ticket/", Method.POST);
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Referer", "https://www.roblox.com/games/606849621/Jailbreak");
+            if (!GetCSRFToken(out string Token)) return false;
 
-            IRestResponse response = AccountManager.AuthClient.Execute(request);
+            RestRequest request = MakeRequest("/v1/authentication-ticket/", Method.Post).AddStringBody("{}", DataFormat.Json).AddHeader("X-CSRF-TOKEN", Token).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
-            Parameter TicketHeader = response.Headers.FirstOrDefault(x => x.Name == "rbx-authentication-ticket");
+            RestResponse response = AccountManager.AuthClient.Execute(request);
+
+            Parameter TicketHeader = response.Headers.FirstOrDefault(x => string.Equals(x.Name, "rbx-authentication-ticket", StringComparison.OrdinalIgnoreCase));
 
             if (TicketHeader != null)
             {
@@ -122,20 +131,24 @@ namespace RBX_Alt_Manager
                 return true;
             }
 
+            Program.Logger.Error($"Auth ticket failed for {Username}: [{(int)response.StatusCode}] {response.Content}");
+
             return false;
         }
 
-        public string GetCSRFToken(bool ForceRequest = false)
+        public bool GetCSRFToken(out string Result)
         {
-            if (!ForceRequest && (DateTime.Now - TokenSet).TotalMinutes < 3) return CSRFToken;
+            RestRequest request = MakeRequest("v1/authentication-ticket/", Method.Post).AddStringBody("{}", DataFormat.Json).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
-            RestRequest request = new RestRequest("v1/authentication-ticket/", Method.POST);
+            RestResponse response = AccountManager.AuthClient.Execute(request);
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/games/606849621/Jailbreak");
+            if (response.StatusCode != HttpStatusCode.Forbidden)
+            {
+                Result = $"[{(int)response.StatusCode} {response.StatusCode}] {response.Content}";
+                return false;
+            }
 
-            IRestResponse response = AccountManager.AuthClient.Execute(request);
-            Parameter result = response.Headers.FirstOrDefault(x => x.Name == "x-csrf-token");
+            Parameter result = response.Headers.FirstOrDefault(x => string.Equals(x.Name, "x-csrf-token", StringComparison.OrdinalIgnoreCase));
 
             string Token = string.Empty;
 
@@ -144,47 +157,41 @@ namespace RBX_Alt_Manager
                 Token = (string)result.Value;
                 LastUse = DateTime.Now;
 
-                AccountManager.DelayedSaveAccounts();
+                AccountManager.LastValidAccount = this;
+                AccountManager.SaveAccounts();
             }
 
             CSRFToken = Token;
             TokenSet = DateTime.Now;
+            Result = Token;
 
-            return Token;
+            return !string.IsNullOrEmpty(Result);
         }
 
         public bool CheckPin(bool Internal = false)
         {
-            string Token = GetCSRFToken();
-
-            if (string.IsNullOrEmpty(Token))
+            if (!GetCSRFToken(out _))
             {
-                if (!Internal) MessageBox.Show("Invalid Account Session!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!Internal) MessageBox.Show("Invalid Account Session!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
                 return false;
             }
 
             if (DateTime.Now < PinUnlocked)
-            {
                 return true;
-            }
 
-            RestRequest request = new RestRequest("v1/account/pin/", Method.GET);
+            RestRequest request = MakeRequest("v1/account/pin/", Method.Get).AddHeader("Referer", "https://www.roblox.com/");
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/");
-
-            IRestResponse response = AccountManager.AuthClient.Execute(request);
+            RestResponse response = AccountManager.AuthClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
-                PinStatus pinInfo = JsonConvert.DeserializeObject<PinStatus>(response.Content);
+                JObject pinInfo = JObject.Parse(response.Content);
 
-                if (!pinInfo.isEnabled) return true;
-                if (pinInfo.isEnabled && pinInfo.unlockedUntil > 0) return true;
+                if (!pinInfo["isEnabled"].Value<bool>() || (pinInfo["unlockedUntil"].Type != JTokenType.Null && pinInfo["unlockedUntil"].Value<int>() > 0)) return true;
             }
 
-            if (!Internal) MessageBox.Show("Pin required!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!Internal) MessageBox.Show("Pin required!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
             return false;
         }
@@ -194,26 +201,26 @@ namespace RBX_Alt_Manager
             if (Pin.Length != 4) return false;
             if (CheckPin(true)) return true;
 
-            RestRequest request = new RestRequest("v1/account/pin/unlock", Method.POST);
+            if (!GetCSRFToken(out string Token)) return false;
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/");
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Content-Type", "application/x-www-form-urlencoded");
-            request.AddParameter("pin", Pin);
+            RestRequest request = MakeRequest("v1/account/pin/unlock", Method.Post)
+                .AddHeader("Referer", "https://www.roblox.com/")
+                .AddHeader("X-CSRF-TOKEN", Token)
+                .AddHeader("Content-Type", "application/x-www-form-urlencoded")
+                .AddParameter("pin", Pin);
 
-            IRestResponse response = AccountManager.AuthClient.Execute(request);
+            RestResponse response = AccountManager.AuthClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
-                PinStatus pinInfo = JsonConvert.DeserializeObject<PinStatus>(response.Content);
+                JObject pinInfo = JObject.Parse(response.Content);
 
-                if (pinInfo.isEnabled && pinInfo.unlockedUntil > 0)
-                    PinUnlocked = DateTime.Now.AddSeconds(pinInfo.unlockedUntil);
+                if (pinInfo["isEnabled"].Value<bool>() && pinInfo["unlockedUntil"].Value<int>() > 0)
+                    PinUnlocked = DateTime.Now.AddSeconds(pinInfo["unlockedUntil"].Value<int>());
 
                 if (PinUnlocked > DateTime.Now)
                 {
-                    MessageBox.Show("Pin unlocked for 5 minutes", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Pin unlocked for 5 minutes", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                     return true;
                 }
@@ -222,16 +229,50 @@ namespace RBX_Alt_Manager
             return false;
         }
 
+        public async Task<string> GetEmailJSON()
+        {
+            RestRequest DataRequest = MakeRequest("v1/email", Method.Get);
+
+            RestResponse response = await AccountManager.AccountClient.ExecuteAsync(DataRequest);
+
+            return response.Content;
+        }
+
+        public async Task<JToken> GetMobileInfo()
+        {
+            RestRequest DataRequest = MakeRequest("mobileapi/userinfo", Method.Get);
+
+            RestResponse response = await AccountManager.MainClient.ExecuteAsync(DataRequest);
+
+            if (response.StatusCode == HttpStatusCode.OK && Utilities.TryParseJson(response.Content, out JToken Data))
+                return Data;
+
+            return null;
+        }
+
+        public async Task<JToken> GetUserInfo()
+        {
+            RestRequest DataRequest = MakeRequest($"v1/users/{UserID}", Method.Get);
+
+            RestResponse response = await AccountManager.UsersClient.ExecuteAsync(DataRequest);
+
+            if (response.StatusCode == HttpStatusCode.OK && Utilities.TryParseJson(response.Content, out JToken Data))
+                return Data;
+
+            return null;
+        }
+
+        public async Task<long> GetRobux() => (await GetMobileInfo())?["RobuxBalance"]?.Value<long>() ?? 0;
+
         public bool SetFollowPrivacy(int Privacy)
         {
             if (!CheckPin()) return false;
+            if (!GetCSRFToken(out string Token)) return false;
 
-            RestRequest request = new RestRequest("account/settings/follow-me-privacy", Method.POST);
-
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/my/account");
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Content-Type", "application/x-www-form-urlencoded");
+            RestRequest request = MakeRequest("account/settings/follow-me-privacy", Method.Post)
+                .AddHeader("Referer", "https://www.roblox.com/my/account")
+                .AddHeader("X-CSRF-TOKEN", Token)
+                .AddHeader("Content-Type", "application/x-www-form-urlencoded");
 
             switch (Privacy)
             {
@@ -252,7 +293,7 @@ namespace RBX_Alt_Manager
                     break;
             }
 
-            IRestResponse response = AccountManager.MainClient.Execute(request);
+            RestResponse response = AccountManager.MainClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK) return true;
 
@@ -262,36 +303,37 @@ namespace RBX_Alt_Manager
         public bool ChangePassword(string Current, string New)
         {
             if (!CheckPin()) return false;
+            if (!GetCSRFToken(out string Token)) return false;
 
-            RestRequest request = new RestRequest("v2/user/passwords/change", Method.POST);
+            RestRequest request = MakeRequest("v2/user/passwords/change", Method.Post)
+                .AddHeader("Referer", "https://www.roblox.com/")
+                .AddHeader("X-CSRF-TOKEN", Token)
+                .AddHeader("Content-Type", "application/x-www-form-urlencoded")
+                .AddParameter("currentPassword", Current)
+                .AddParameter("newPassword", New);
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/");
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Content-Type", "application/x-www-form-urlencoded");
-            request.AddParameter("currentPassword", Current);
-            request.AddParameter("newPassword", New);
-
-            IRestResponse response = AccountManager.AuthClient.Execute(request);
+            RestResponse response = AccountManager.AuthClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
-                RestResponseCookie SToken = response.Cookies.FirstOrDefault(x => x.Name == ".ROBLOSECURITY");
+                Password = New;
+
+                var SToken = response.Cookies[".ROBLOSECURITY"];
 
                 if (SToken != null)
                 {
                     SecurityToken = SToken.Value;
-                    AccountManager.DelayedSaveAccounts();
+                    AccountManager.SaveAccounts();
                 }
                 else
-                    MessageBox.Show("An error occured while changing passwords, you will need to re-login with your new password!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("An error occurred while changing passwords, you will need to re-login with your new password!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
-                MessageBox.Show("Password changed!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Password changed!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 return true;
             }
 
-            MessageBox.Show("Failed to change password!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Failed to change password!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
             return false;
         }
@@ -299,183 +341,123 @@ namespace RBX_Alt_Manager
         public bool ChangeEmail(string Password, string NewEmail)
         {
             if (!CheckPin()) return false;
+            if (!GetCSRFToken(out string Token)) return false;
 
-            RestRequest request = new RestRequest("v1/email", Method.POST);
+            RestRequest request = MakeRequest("v1/email", Method.Post)
+                .AddHeader("Referer", "https://www.roblox.com/")
+                .AddHeader("X-CSRF-TOKEN", Token)
+                .AddHeader("Content-Type", "application/x-www-form-urlencoded")
+                .AddParameter("password", Password)
+                .AddParameter("emailAddress", NewEmail);
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/");
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Content-Type", "application/x-www-form-urlencoded");
-            request.AddParameter("password", Password);
-            request.AddParameter("emailAddress", NewEmail);
-
-            IRestResponse response = AccountManager.AccountClient.Execute(request);
+            RestResponse response = AccountManager.AccountClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
-                MessageBox.Show("Email changed!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Email changed!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 return true;
             }
 
-            MessageBox.Show("Failed to change email, maybe your password is incorrect!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Failed to change email, maybe your password is incorrect!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
             return false;
         }
 
-        public bool LogOutOfOtherSessions()
+        public bool LogOutOfOtherSessions(bool Internal = false)
         {
-            if (!CheckPin()) return false;
+            if (!CheckPin(Internal)) return false;
+            if (!GetCSRFToken(out string Token)) return false;
 
-            RestRequest request = new RestRequest("authentication/signoutfromallsessionsandreauthenticate", Method.POST);
+            RestRequest request = MakeRequest("authentication/signoutfromallsessionsandreauthenticate", Method.Post)
+                .AddHeader("Referer", "https://www.roblox.com/")
+                .AddHeader("X-CSRF-TOKEN", Token)
+                .AddStringBody("{}", DataFormat.Json);
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("Referer", "https://www.roblox.com/");
-            request.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            request.AddHeader("Content-Type", "application/x-www-form-urlencoded");
-
-            IRestResponse response = AccountManager.MainClient.Execute(request);
+            RestResponse response = AccountManager.MainClient.Execute(request);
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
-                RestResponseCookie SToken = response.Cookies.FirstOrDefault(x => x.Name == ".ROBLOSECURITY");
+                var SToken = response.Cookies[".ROBLOSECURITY"];
 
                 if (SToken != null)
                 {
                     SecurityToken = SToken.Value;
-                    AccountManager.DelayedSaveAccounts();
+                    AccountManager.SaveAccounts(true);
                 }
-                else
-                    MessageBox.Show("An error occured, you will need to re-login!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                else if (!Internal)
+                    MessageBox.Show("An error occurred, you will need to re-login!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
-                MessageBox.Show("Signed out of all other sessions!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (!Internal) MessageBox.Show("Signed out of all other sessions!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 return true;
             }
 
-            MessageBox.Show("Failed to log out of other sessions!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!Internal) MessageBox.Show("Failed to log out of other sessions!", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
             return false;
         }
 
-        public bool BlockPlayer(string Username)
+        public bool TogglePlayerBlocked(string Username, ref bool Unblocked)
         {
-            if (!CheckPin()) return false;
+            if (!CheckPin()) throw new Exception("Pin is Locked!");
+            if (!AccountManager.GetUserID(Username, out long BlockeeID, out _)) throw new Exception($"Failed to obtain UserId of {Username}!");
 
-            if (!AccountManager.GetUserID(Username, out long BlockeeID)) return false;
+            RestResponse BlockedResponse = GetBlockedList();
 
-            RestRequest request = new RestRequest($"userblock/getblockedusers?userId={UserID}&page=1", Method.GET);
+            if (!BlockedResponse.IsSuccessful) throw new Exception("Failed to obtain blocked users list!");
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
+            string BlockedUsers = BlockedResponse.Content;
 
-            IRestResponse response = AccountManager.APIClient.Execute(request);
+            if (!Regex.IsMatch(BlockedUsers, $"\\b{BlockeeID}\\b"))
+                return BlockUserId($"{BlockeeID}").IsSuccessful;
 
-            if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
-            {
-                if (!Regex.IsMatch(response.Content, @"\b" + BlockeeID.ToString() + @"\b"))
-                {
-                    RestRequest blockReq = new RestRequest("userblock/blockuser", Method.POST);
+            Unblocked = true;
 
-                    blockReq.AddCookie(".ROBLOSECURITY", SecurityToken);
-                    blockReq.AddHeader("Referer", "https://www.roblox.com/");
-                    blockReq.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-                    blockReq.AddHeader("Content-Type", "application/json");
-                    blockReq.AddJsonBody(new { blockeeId = BlockeeID.ToString() });
-
-                    IRestResponse blockRes = AccountManager.MainClient.Execute(blockReq);
-
-                    if (blockRes.Content.Contains(@"""success"":true"))
-                        MessageBox.Show("Blocked " + Username);
-                    else
-                        MessageBox.Show("Failed to Block " + Username);
-                }
-                else
-                {
-                    RestRequest blockReq = new RestRequest("userblock/unblockuser", Method.POST);
-
-                    blockReq.AddCookie(".ROBLOSECURITY", SecurityToken);
-                    blockReq.AddHeader("Referer", "https://www.roblox.com/");
-                    blockReq.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-                    blockReq.AddHeader("Content-Type", "application/json");
-                    blockReq.AddJsonBody(new { blockeeId = BlockeeID.ToString() });
-
-                    IRestResponse blockRes = AccountManager.MainClient.Execute(blockReq);
-
-                    if (blockRes.Content.Contains(@"""success"":true"))
-                        MessageBox.Show("Unblocked " + Username);
-                    else
-                        MessageBox.Show("Failed to Unblock " + Username);
-                }
-
-                return true;
-            }
-
-            MessageBox.Show("Failed to block user!", "Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error);
-
-            return false;
+            return BlockUserId($"{BlockeeID}", Unblock: true).IsSuccessful;
         }
 
-        public string BlockUserId(string UserID, bool SkipPinCheck = false)
+        public RestResponse BlockUserId(string UserID, bool SkipPinCheck = false, HttpListenerContext Context = null, bool Unblock = false)
         {
-            if (!SkipPinCheck && !CheckPin(true)) return "Pin Locked";
+            if (Context != null) Context.Response.StatusCode = 401;
+            if (!SkipPinCheck && !CheckPin(true)) throw new Exception("Pin Locked");
+            if (!GetCSRFToken(out string Token)) throw new Exception("Invalid X-CSRF-Token");
 
-            RestRequest blockReq = new RestRequest("userblock/blockuser", Method.POST);
+            RestRequest blockReq = MakeRequest($"v1/users/{UserID}/{(Unblock ? "unblock" : "block")}", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddStringBody("{}", DataFormat.Json);
 
-            blockReq.AddCookie(".ROBLOSECURITY", SecurityToken);
-            blockReq.AddHeader("Referer", "https://www.roblox.com/");
-            blockReq.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            blockReq.AddHeader("Content-Type", "application/json");
-            blockReq.AddJsonBody(new { blockeeId = UserID });
+            RestResponse blockRes = AccountManager.AccountClient.Execute(blockReq);
 
-            IRestResponse blockRes = AccountManager.MainClient.Execute(blockReq);
+            Program.Logger.Info($"Block Response for {UserID} | Unblocking: {Unblock}: [{blockRes.StatusCode}] {blockRes.Content}");
 
-            return blockRes.Content;
+            if (Context != null)
+                Context.Response.StatusCode = (int)blockRes.StatusCode;
+
+            return blockRes;
         }
 
-        public string UnblockUserId(string UserID, bool SkipPinCheck = false)
+        public RestResponse UnblockUserId(string UserID, bool SkipPinCheck = false, HttpListenerContext Context = null) => BlockUserId(UserID, SkipPinCheck, Context, true);
+
+        public bool UnblockEveryone(out string Response)
         {
-            if (!SkipPinCheck && !CheckPin(true)) return "Pin Locked";
+            if (!CheckPin(true)) { Response = "Pin is Locked"; return false; }
 
-            RestRequest blockReq = new RestRequest("userblock/unblockuser", Method.POST);
-
-            blockReq.AddCookie(".ROBLOSECURITY", SecurityToken);
-            blockReq.AddHeader("Referer", "https://www.roblox.com/");
-            blockReq.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            blockReq.AddHeader("Content-Type", "application/json");
-            blockReq.AddJsonBody(new { blockeeId = UserID });
-
-            IRestResponse blockRes = AccountManager.MainClient.Execute(blockReq);
-
-            return blockRes.Content;
-        }
-
-        public string UnblockEveryone()
-        {
-            if (!CheckPin(true)) return "Pin is Locked";
-
-            RestRequest request = new RestRequest($"userblock/getblockedusers?page=1", Method.GET);
-
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-
-            IRestResponse response = AccountManager.APIClient.Execute(request);
+            RestResponse response = GetBlockedList();
 
             if (response.IsSuccessful && response.StatusCode == HttpStatusCode.OK)
             {
                 Task.Run(async () =>
                 {
-                    Match R = Regex.Match(response.Content, "\"userList\":\\[(.+)\\]");
+                    JObject List = JObject.Parse(response.Content);
 
-                    if (R.Success && R.Groups.Count == 2)
+                    if (List.ContainsKey("blockedUsers"))
                     {
-                        string[] UserIDs = R.Groups[1].Value.Split(',');
-
-                        foreach (string UserId in UserIDs)
+                        foreach (var User in List["blockedUsers"])
                         {
-                            if (!UnblockUserId(UserId, true).Contains("true"))
+                            if (!UnblockUserId(User["userId"].Value<string>(), true).IsSuccessful)
                             {
                                 await Task.Delay(20000);
 
-                                UnblockUserId(UserId, true);
+                                UnblockUserId(User["userId"].Value<string>(), true);
 
                                 if (!CheckPin(true))
                                     break;
@@ -484,147 +466,251 @@ namespace RBX_Alt_Manager
                     }
                 });
 
-                return "Unblocking Everyone";
+                Response = "Unblocking Everyone";
+
+                return true; 
             }
 
-            return "Failed to unblock everyone";
+            Response = "Failed to unblock everyone";
+
+            return false;
         }
 
-        public string GetBlockedList()
+        public RestResponse GetBlockedList(HttpListenerContext Context = null)
         {
-            if (!CheckPin()) return "Pin is Locked";
+            if (Context != null) Context.Response.StatusCode = 401;
 
-            RestRequest request = new RestRequest($"userblock/getblockedusers?page=1", Method.GET);
+            if (!CheckPin(true)) throw new Exception("Pin is Locked");
 
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
+            RestRequest request = MakeRequest($"v1/users/get-detailed-blocked-users", Method.Get);
 
-            IRestResponse response = AccountManager.APIClient.Execute(request);
+            RestResponse response = AccountManager.AccountClient.Execute(request);
 
-            return response.Content;
+            if (Context != null) Context.Response.StatusCode = (int)response.StatusCode;
+
+            return response;
         }
 
-        public string ParseAccessCode(IRestResponse response)
+        public bool ParseAccessCode(RestResponse response, out string Code)
         {
-            string pattern = "Roblox.GameLauncher.joinPrivateGame\\(\\d+\\,\\s*'(\\w+\\-\\w+\\-\\w+\\-\\w+\\-\\w+)'";
-            Regex regex = new Regex(pattern);
-            MatchCollection matches = regex.Matches(response.Content);
+            Code = "";
 
-            if (matches.Count > 0 && matches[0].Groups.Count > 0)
-                return matches[0].Groups[1].Value;
+            Match match = Regex.Match(response.Content, "Roblox.GameLauncher.joinPrivateGame\\(\\d+\\,\\s*'(\\w+\\-\\w+\\-\\w+\\-\\w+\\-\\w+)'");
 
-            return "Fail";
+            if (match.Success && match.Groups.Count == 2)
+            {
+                Code = match.Groups[1]?.Value ?? string.Empty;
+
+                return true;
+            }
+
+            return false;
         }
 
-        public string JoinServer(long PlaceID, string JobID = "", bool FollowUser = false, bool JoinVIP = false)
+        // POST apis.roblox.com/sharelinks/v1/resolve-link -> privateServerInviteData { placeId, linkCode }
+        private async Task<(long, string)> ResolveShareLink(string Code, string Token)
+        {
+            try
+            {
+                using var API = new RestClient("https://apis.roblox.com/");
+                var request = MakeRequest("sharelinks/v1/resolve-link", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(new { linkId = Code, linkType = "Server" });
+                var response = await API.ExecuteAsync(request);
+                var fresh = response.Headers?.FirstOrDefault(h => string.Equals(h.Name, "x-csrf-token", StringComparison.OrdinalIgnoreCase))?.Value?.ToString();
+                if ((int)response.StatusCode == 403 && !string.IsNullOrEmpty(fresh) && fresh != Token) // this API may want its own token
+                    response = await API.ExecuteAsync(MakeRequest("sharelinks/v1/resolve-link", Method.Post).AddHeader("X-CSRF-TOKEN", fresh).AddJsonBody(new { linkId = Code, linkType = "Server" }));
+                if (!response.IsSuccessful) { Program.Logger.Warn($"Share link {Code}: HTTP {(int)response.StatusCode} {response.Content}"); return (0, null); }
+                var data = Newtonsoft.Json.Linq.JObject.Parse(response.Content)["privateServerInviteData"];
+                return ((long?)data?["placeId"] ?? 0, (string)data?["linkCode"]);
+            }
+            catch (Exception x) { Program.Logger.Error($"Share link {Code}: {x.Message}"); return (0, null); }
+        }
+
+        public async Task<string> JoinServer(long PlaceID, string JobID = "", bool FollowUser = false, bool JoinVIP = false, bool Internal = false) // oh god i am not refactoring everything to be async im sorry
         {
             if (string.IsNullOrEmpty(BrowserTrackerID))
             {
                 Random r = new Random();
-                BrowserTrackerID = r.Next(100000, 120000).ToString() + r.Next(100000, 900000).ToString();
+
+                BrowserTrackerID = r.Next(100000, 175000).ToString() + r.Next(100000, 900000).ToString(); // oh god this is ugly
             }
 
-            string Token = GetCSRFToken();
+            try { ClientSettingsPatcher.PatchSettings(); } catch (Exception Ex) { Program.Logger.Error($"Failed to patch ClientAppSettings: {Ex}"); }
 
-            if (string.IsNullOrEmpty(Token))
-                return "ERROR: Account Session Expired, re-add the account or try again. (1)";
+            if (!GetCSRFToken(out string Token)) return $"ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)\n{Token}";
+
+            if (AccountManager.ShuffleJobID && string.IsNullOrEmpty(JobID))
+                JobID = await Utilities.GetRandomJobId(PlaceID);
 
             if (GetAuthTicket(out string Ticket))
             {
+                // new share links (roblox.com/share?code=...&type=Server) name no place or link code: ask Roblox, then join like a classic private server link.
+                // Resolved before the close below, so a dead link never costs the account its open client.
+                var Share = Regex.Match(JobID ?? "", @"roblox\.com/share\?(?=\S*type=Server)\S*?code=([0-9a-zA-Z]+)", RegexOptions.IgnoreCase);
+                if (Share.Success)
+                {
+                    var (SharePlace, ShareLink) = await ResolveShareLink(Share.Groups[1].Value, Token);
+                    if (string.IsNullOrEmpty(ShareLink)) return "ERROR: Roblox did not accept this private server link. It may have expired, or this account cannot use it.";
+                    if (SharePlace > 0) PlaceID = SharePlace;
+                    JobID = "privateServerLinkCode=" + ShareLink;
+                }
+
+                if (AccountManager.General.Get<bool>("AutoCloseLastProcess"))
+                {
+                    try
+                    {
+                        foreach(Process proc in Process.GetProcessesByName("RobloxPlayerBeta"))
+                        {
+                            var TrackerMatch = Regex.Match(proc.GetCommandLine(), Account.TrackerPattern);
+                            string TrackerID = TrackerMatch.Success ? TrackerMatch.Groups[1].Value : string.Empty;
+
+                            if (TrackerID == BrowserTrackerID)
+                            {
+                                try // ignore ObjectDisposedExceptions
+                                {
+                                    proc.CloseMainWindow();
+                                    await Task.Delay(250);
+                                    proc.CloseMainWindow(); // Allows Roblox to disconnect from the server so we don't get the "Same account launched" error
+                                    await Task.Delay(250);
+                                    proc.Kill();
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch (Exception x) { Program.Logger.Error($"An error occurred attempting to close {Username}'s last process(es): {x}"); }
+                }
+
                 string LinkCode = string.IsNullOrEmpty(JobID) ? string.Empty : Regex.Match(JobID, "privateServerLinkCode=(.+)")?.Groups[1]?.Value;
                 string AccessCode = JobID;
 
                 if (!string.IsNullOrEmpty(LinkCode))
                 {
-                    RestRequest request = new RestRequest(string.Format("/games/{0}?privateServerLinkCode={1}", PlaceID, LinkCode), Method.GET);
-                    request.AddCookie(".ROBLOSECURITY", SecurityToken);
-                    request.AddHeader("X-CSRF-TOKEN", Token);
-                    request.AddHeader("Referer", "https://www.roblox.com/games/606849621/Jailbreak");
+                    RestRequest request = MakeRequest(string.Format("/games/{0}?privateServerLinkCode={1}", PlaceID, LinkCode), Method.Get).AddHeader("X-CSRF-TOKEN", Token).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
-                    IRestResponse response = AccountManager.MainClient.Execute(request);
+                    RestResponse response = await AccountManager.MainClient.ExecuteAsync(request);
 
                     if (response.StatusCode == HttpStatusCode.OK)
                     {
-                        string parsedCode = ParseAccessCode(response);
-
-                        if (parsedCode != "Fail")
+                        if (ParseAccessCode(response, out string Code))
                         {
                             JoinVIP = true;
-                            AccessCode = parsedCode;
+                            AccessCode = Code;
                         }
                     }
                     else if (response.StatusCode == HttpStatusCode.Redirect) // thx wally (p.s. i hate wally)
                     {
-                        request = new RestRequest(string.Format("/games/{0}?privateServerLinkCode={1}", PlaceID, LinkCode), Method.GET);
+                        request = MakeRequest(string.Format("/games/{0}?privateServerLinkCode={1}", PlaceID, LinkCode), Method.Get).AddHeader("X-CSRF-TOKEN", Token).AddHeader("Referer", "https://www.roblox.com/games/4924922222/Brookhaven-RP");
 
-                        request.AddCookie(".ROBLOSECURITY", SecurityToken);
-                        request.AddHeader("X-CSRF-TOKEN", Token);
-                        request.AddHeader("Referer", "https://www.roblox.com/games/606849621/Jailbreak");
-
-                        IRestResponse result = AccountManager.Web13Client.Execute(request);
+                        RestResponse result = await AccountManager.Web13Client.ExecuteAsync(request);
 
                         if (result.StatusCode == HttpStatusCode.OK)
                         {
-                            string parsedCode = ParseAccessCode(result);
-
-                            if (parsedCode != "Fail")
+                            if (ParseAccessCode(response, out string Code))
                             {
                                 JoinVIP = true;
-                                AccessCode = parsedCode;
+                                AccessCode = Code;
                             }
                         }
                     }
                 }
 
-                double LaunchTime = Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds * 1000);
-
-                if (AccountManager.UseOldJoin)
+                if (JoinVIP)
                 {
-                    string RPath = @"C:\Program Files (x86)\Roblox\Versions\" + AccountManager.CurrentVersion;
+                    var request = MakeRequest("/account/settings/private-server-invite-privacy").AddHeader("X-CSRF-TOKEN", Token).AddHeader("Referer", "https://www.roblox.com/my/account");
 
-                    if (!Directory.Exists(RPath))
-                        RPath = Path.Combine(Environment.GetEnvironmentVariable("LocalAppData"), @"Roblox\Versions\" + AccountManager.CurrentVersion);
+                    RestResponse result = await AccountManager.MainClient.ExecuteAsync(request);
 
-                    if (!Directory.Exists(RPath))
-                        return "ERROR: Failed to find ROBLOX executable";
-
-                    RPath = RPath + @"\RobloxPlayerBeta.exe";
-
-                    Task.Run(() => // somehow some people are crashing when roblox is tryna launch??? (probably bad executor making the process hang)
+                    if (result.IsSuccessful && !result.Content.Contains("\"AllUsers\""))
                     {
-                        AccountManager.Instance.NextAccount();
+                        AccountManager.Instance.InvokeIfRequired(() =>
+                        {
+                            if (Utilities.YesNoPrompt("Spawnline", "Spawnline has detected your account's privacy settings do not allow you to join private servers.", "Would you like to change this setting to Everyone now?"))
+                            {
+                                if (!CheckPin(true)) return;
 
-                        ProcessStartInfo Roblox = new ProcessStartInfo(RPath);
+                                var setRequest = MakeRequest("/account/settings/private-server-invite-privacy", Method.Post);
 
-                        if (JoinVIP)
-                            Roblox.Arguments = string.Format("--play -a https://auth.roblox.com/v1/authentication-ticket/redeem -t {0} -j \"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestPrivateGame&placeId={1}&accessCode={2}&linkCode={3}\"", Ticket, PlaceID, AccessCode, LinkCode);
-                        else if (FollowUser)
-                            Roblox.Arguments = string.Format("--play -a https://auth.roblox.com/v1/authentication-ticket/redeem -t {0} -j \"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestFollowUser&userId={1}\"", Ticket, PlaceID);
-                        else
-                            Roblox.Arguments = string.Format("--play -a https://auth.roblox.com/v1/authentication-ticket/redeem -t {0} -j \"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestGame{3}&placeId={1}{2}&isPlayTogetherGame=false\"", Ticket, PlaceID, "&gameId=" + JobID, string.IsNullOrEmpty(JobID) ? "" : "Job");
+                                setRequest.AddHeader("X-CSRF-TOKEN", Token);
+                                setRequest.AddHeader("Referer", "https://www.roblox.com/my/account");
+                                setRequest.AddHeader("Content-Type", "application/x-www-form-urlencoded");
 
-                        Process.Start(Roblox);
-                    });
+                                setRequest.AddParameter("PrivateServerInvitePrivacy", "AllUsers");
 
-                    return "Success";
+                                AccountManager.MainClient.Execute(setRequest);
+                            }
+                        });
+                    }
                 }
-                else
+
+                double LaunchTime = Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds * 1000);
+                string LinkChannel = await RobloxChannel.LinkValueAsync(this); // Settings > Roblox > Roblox channel
+
                 {
-                    Task.Run(() => // somehow some people are crashing when roblox is tryna launch??? (probably bad executor making the process hang)
+                    await Task.Run(() => // prevents roblox launcher hanging our main process
                     {
                         try
                         {
+                            ProcessStartInfo LaunchInfo = new ProcessStartInfo();
+
                             if (JoinVIP)
-                                Process.Start(string.Format("roblox-player:1+launchmode:play+gameinfo:{0}+launchtime:{4}+placelauncherurl:https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestPrivateGame&placeId={1}&accessCode={2}&linkCode={3}+browsertrackerid:{5}+robloxLocale:en_us+gameLocale:en_us", Ticket, PlaceID, AccessCode, LinkCode, LaunchTime, BrowserTrackerID)).WaitForExit();
+                                LaunchInfo.FileName = $"roblox-player:1+launchmode:play+gameinfo:{Ticket}+launchtime:{LaunchTime}+placelauncherurl:{HttpUtility.UrlEncode($"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestPrivateGame&placeId={PlaceID}&accessCode={AccessCode}&linkCode={LinkCode}")}+browsertrackerid:{BrowserTrackerID}+robloxLocale:en_us+gameLocale:en_us+channel:{LinkChannel}+LaunchExp:InApp";
                             else if (FollowUser)
-                                Process.Start(string.Format("roblox-player:1+launchmode:play+gameinfo:{0}+launchtime:{2}+placelauncherurl:https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestFollowUser&userId={1}+browsertrackerid:{3}+robloxLocale:en_us+gameLocale:en_us", Ticket, PlaceID, LaunchTime, BrowserTrackerID)).WaitForExit();
+                                LaunchInfo.FileName = $"roblox-player:1+launchmode:play+gameinfo:{Ticket}+launchtime:{LaunchTime}+placelauncherurl:{HttpUtility.UrlEncode($"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestFollowUser&userId={PlaceID}")}+browsertrackerid:{BrowserTrackerID}+robloxLocale:en_us+gameLocale:en_us+channel:{LinkChannel}+LaunchExp:InApp";
                             else
-                                Process.Start($"roblox-player:1+launchmode:play+gameinfo:{Ticket}+launchtime:{LaunchTime}+placelauncherurl:https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestGame{ (string.IsNullOrEmpty(JobID) ? "" : "Job") }&browserTrackerId={BrowserTrackerID}&placeId={PlaceID}{(string.IsNullOrEmpty(JobID) ? "" : ("&gameId=" + JobID))}&isPlayTogetherGame=false{(AccountManager.IsTeleport ? "&isTeleport=true" : "")}+browsertrackerid:{BrowserTrackerID}+robloxLocale:en_us+gameLocale:en_us").WaitForExit();
-                            
+                                LaunchInfo.FileName = $"roblox-player:1+launchmode:play+gameinfo:{Ticket}+launchtime:{LaunchTime}+placelauncherurl:{HttpUtility.UrlEncode($"https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=RequestGame{(string.IsNullOrEmpty(JobID) ? "" : "Job")}&browserTrackerId={BrowserTrackerID}&placeId={PlaceID}{(string.IsNullOrEmpty(JobID) ? "" : ("&gameId=" + JobID))}&isPlayTogetherGame=false")}+browsertrackerid:{BrowserTrackerID}+robloxLocale:en_us+gameLocale:en_us+channel:{LinkChannel}+LaunchExp:InApp";
+                            // Fast launch: start the bootstrapper's RobloxPlayerBeta.exe directly, skipping its update check.
+                            // If that client closes before it shows a window (e.g. Roblox updated), launch the normal way.
+                            // True once the client shows a window or is still running after 30 s (slow PC: never launch twice); false if it exited first.
+                            bool WaitForWindow(Process p)
+                            {
+                                for (int i = 0; i < 120; i++)
+                                {
+                                    try { if (p.HasExited) return false; p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) return true; }
+                                    catch { return false; } // it exited between the checks
+                                    System.Threading.Thread.Sleep(250);
+                                }
+                                return true;
+                            }
+
+                            bool Started = false;
+                            try
+                            {
+                                string Direct = null;
+                                if (RobloxInstaller.Enabled) // Spawnline's own Roblox install, updated first when Roblox has a new version
+                                    try { Direct = Task.Run(() => RobloxInstaller.EnsureAsync(LinkChannel.Length > 0 ? LinkChannel : "production")).GetAwaiter().GetResult(); }
+                                    catch (Exception x) { Program.Logger.Warn("Spawnline launcher: " + x.Message); }
+                                else if (AccountManager.General.Get<bool>("FastLaunch") && RobloxChannel.IsProduction) Direct = ClientSettingsPatcher.BootstrapperPlayer(true); // other channels: the launcher must fetch that build
+                                if (Direct != null)
+                                {
+                                    Started = WaitForWindow(Process.Start(new ProcessStartInfo(Direct, LaunchInfo.FileName) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Direct) }));
+                                    if (!Started)
+                                    {
+                                        Program.Logger.Warn($"Fast launch: {Direct} closed early, launching through the bootstrapper");
+                                        if (GetAuthTicket(out string Fresh)) LaunchInfo.FileName = LaunchInfo.FileName.Replace(Ticket, Fresh); // the first try may have used the ticket
+                                    }
+                                }
+                            }
+                            catch (Exception x) { Program.Logger.Warn("Fast launch failed, launching through the bootstrapper: " + x.Message); }
+
+                            if (!Started)
+                            {
+                                // the bootstrapper's own command, so a link pointed at the player by Fast browser launch still goes through it
+                                ProcessStartInfo Boot = null;
+                                try { Boot = ClientSettingsPatcher.BootstrapperStart(LaunchInfo.FileName); } catch (Exception x) { Program.Logger.Warn("Bootstrapper command: " + x.Message); }
+                                Process Launcher = Process.Start(Boot ?? LaunchInfo);
+                                bool IsPlayer = false;
+                                try { IsPlayer = Boot == null && Launcher != null && !Launcher.HasExited && Launcher.ProcessName.Equals("RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase); } catch { } // ProcessName throws once it exited
+                                if (IsPlayer) WaitForWindow(Launcher); // a player never exits while it runs
+                                else Launcher?.WaitForExit();
+                            }
+
                             AccountManager.Instance.NextAccount();
+
+                            _ = Task.Run(AdjustWindowPosition);
                         }
-                        catch
+                        catch (Exception x)
                         {
-                            Utilities.InvokeIfRequired(AccountManager.Instance, () => MessageBox.Show("ERROR: Failed to launch roblox.\nTry reinstalling roblox", "Roblox Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Error));
+                            Utilities.InvokeIfRequired(AccountManager.Instance, () => MessageBox.Show($"ERROR: Failed to launch Roblox! Try re-installing Roblox.\n\n{x.Message}{x.StackTrace}", "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Error));
                             AccountManager.Instance.CancelLaunching();
                             AccountManager.Instance.NextAccount();
                         }
@@ -634,84 +720,160 @@ namespace RBX_Alt_Manager
                 }
             }
             else
-                return "ERROR: Invalid Authentication Ticket";
+                return "ERROR: Invalid Authentication Ticket, re-add the account or try again\n(Failed to get Authentication Ticket, Roblox has probably signed you out)";
         }
 
-        public string SetServer(long PlaceID, string JobID)
+        public async void AdjustWindowPosition()
         {
-            string Token = GetCSRFToken();
+            if (!RobloxWatcher.RememberWindowPositions)
+                return;
+
+            if (!(int.TryParse(GetField("Window_Position_X"), out int PosX) && int.TryParse(GetField("Window_Position_Y"), out int PosY) && int.TryParse(GetField("Window_Width"), out int Width) && int.TryParse(GetField("Window_Height"), out int Height)))
+                return;
+
+            bool Found = false;
+            DateTime Ends = DateTime.Now.AddSeconds(45);
+
+            while (true)
+            {
+                await Task.Delay(350);
+
+                foreach (var process in Process.GetProcessesByName("RobloxPlayerBeta").Reverse())
+                {
+                    if (process.MainWindowHandle == IntPtr.Zero) continue;
+
+                    string CommandLine = process.GetCommandLine();
+
+                    var TrackerMatch = Regex.Match(CommandLine, Account.TrackerPattern);
+                    string TrackerID = TrackerMatch.Success ? TrackerMatch.Groups[1].Value : string.Empty;
+
+                    if (TrackerID != BrowserTrackerID) continue;
+
+                    Found = true;
+
+                    MoveWindow(process.MainWindowHandle, PosX, PosY, Width, Height, true);
+
+                    break;
+                }
+
+                if (Found) break;
+
+                if (DateTime.Now > Ends) break;
+            }
+        }
+
+        public string SetServer(long PlaceID, string JobID, out bool Successful)
+        {
+            Successful = false;
+
+            if (!GetCSRFToken(out string Token)) return $"ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)\n{Token}";
 
             if (string.IsNullOrEmpty(Token))
-                return "ERROR: Account Session Expired, re-add the account or try again. (1)";
+                return "ERROR: Account Session Expired, re-add the account or try again. (Invalid X-CSRF-Token)";
 
-            RestRequest request = new RestRequest("v1/join-game-instance", Method.POST);
-            request.AddCookie(".ROBLOSECURITY", SecurityToken);
-            request.AddHeader("User-Agent", "Roblox/WinInet");
-            request.AddHeader("Content-Type", "application/json");
-            request.AddJsonBody(new { gameId = JobID, placeId = PlaceID });
+            RestRequest request = MakeRequest("v1/join-game-instance", Method.Post).AddHeader("Content-Type", "application/json").AddJsonBody(new { gameId = JobID, placeId = PlaceID });
 
-            AccountManager.GameJoinClient.UserAgent = "Roblox/WinInet";
-
-            IRestResponse response = AccountManager.GameJoinClient.Execute(request);
+            RestResponse response = AccountManager.GameJoinClient.Execute(request);
 
             if (response.StatusCode == HttpStatusCode.OK)
-                return Regex.IsMatch(response.Content, "\"joinScriptUrl\":null") ? response.Content : "Success";
+            {
+                Successful = true;
+                return Regex.IsMatch(response.Content, "\"joinScriptUrl\":[%s+]?null") ? response.Content : "Success";
+            }
             else
                 return $"Failed {response.StatusCode}: {response.Content} {response.ErrorMessage}";
         }
 
-        public string LaunchApp()
-        {
-            if ((DateTime.Now - LastAppLaunch).TotalSeconds < 15)
-                return "Woah slow down";
-
-            if (string.IsNullOrEmpty(BrowserTrackerID))
-            {
-                Random r = new Random();
-                BrowserTrackerID = r.Next(100000, 120000).ToString() + r.Next(100000, 900000).ToString();
-            }
-
-            if (GetAuthTicket(out string Ticket))
-            {
-                double LaunchTime = Math.Floor((DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds * 1000);
-
-                Process.Start($"roblox-player:1+launchmode:app+gameinfo:{Ticket}+launchtime:{LaunchTime}+browsertrackerid:{BrowserTrackerID}+robloxLocale:en_us+gameLocale:en_us");
-
-                return "Success";
-            }
-            else
-                return "ERROR: Invalid Authentication Ticket";
-        }
-
         public bool SendFriendRequest(string Username)
         {
-            if (!AccountManager.GetUserID(Username, out long UserId)) return false;
+            if (!AccountManager.GetUserID(Username, out long UserId, out _)) return false;
+            if (!GetCSRFToken(out string Token)) return false;
 
-            RestRequest friendRequest = new RestRequest($"/v1/users/{UserId}/request-friendship", Method.POST);
-            friendRequest.AddCookie(".ROBLOSECURITY", SecurityToken);
-            friendRequest.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
+            RestRequest friendRequest = MakeRequest($"/v1/users/{UserId}/request-friendship", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddStringBody("{}", DataFormat.Json);
 
-            IRestResponse friendResponse = AccountManager.FriendsClient.Execute(friendRequest);
+            RestResponse friendResponse = AccountManager.FriendsClient.Execute(friendRequest);
 
             return friendResponse.IsSuccessful && friendResponse.StatusCode == HttpStatusCode.OK;
         }
 
         public void SetDisplayName(string DisplayName)
         {
-            RestRequest dpRequest = new RestRequest($"/v1/users/{UserID}/display-names", Method.PATCH);
-            dpRequest.AddCookie(".ROBLOSECURITY", SecurityToken);
-            dpRequest.AddHeader("X-CSRF-TOKEN", GetCSRFToken());
-            dpRequest.AddJsonBody(new { newDisplayName = DisplayName });
+            if (!GetCSRFToken(out string Token)) return;
 
-            IRestResponse dpResponse = AccountManager.UsersClient.Execute(dpRequest);
+            RestRequest dpRequest = MakeRequest($"/v1/users/{UserID}/display-names", Method.Patch).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(new { newDisplayName = DisplayName });
+
+            RestResponse dpResponse = AccountManager.UsersClient.Execute(dpRequest);
 
             if (dpResponse.StatusCode != HttpStatusCode.OK)
                 throw new Exception(JObject.Parse(dpResponse.Content)?["errors"]?[0]?["message"].Value<string>() ?? $"Something went wrong\n{dpResponse.StatusCode}: {dpResponse.Content}");
         }
 
-        public string GetField(string Name) => Fields.ContainsKey(Name) ? Fields[Name] : "";
-        public void SetField(string Name, string Value) { Fields[Name] = Value; AccountManager.DelayedSaveAccounts(); }
-        public void RemoveField(string Name) { Fields.Remove(Name); AccountManager.DelayedSaveAccounts(); }
+        public void SetAvatar(string AvatarJSONData)
+        {
+            if (string.IsNullOrEmpty(AvatarJSONData)) return;
+            if (!AvatarJSONData.TryParseJson(out JObject Avatar)) return;
+            if (Avatar == null) return;
+            if (!GetCSRFToken(out string Token)) return;
+
+            RestRequest request;
+
+            if (Avatar.ContainsKey("playerAvatarType"))
+            {
+                request = MakeRequest("v1/avatar/set-player-avatar-type", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(new { playerAvatarType = Avatar["playerAvatarType"].Value<string>() });
+
+                AccountManager.AvatarClient.Execute(request);
+            }
+
+            JToken ScaleObject = Avatar.ContainsKey("scales") ? Avatar["scales"] : (Avatar.ContainsKey("scale") ? Avatar["scale"] : null);
+
+            if (ScaleObject != null)
+            {
+                request = MakeRequest("v1/avatar/set-scales", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(ScaleObject.ToString());
+
+                AccountManager.AvatarClient.Execute(request);
+            }
+
+            if (Avatar.ContainsKey("bodyColors"))
+            {
+                request = MakeRequest("v1/avatar/set-body-colors", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(Avatar["bodyColors"].ToString());
+
+                AccountManager.AvatarClient.Execute(request);
+            }
+
+            if (Avatar.ContainsKey("assets"))
+            {
+                request = MakeRequest("v2/avatar/set-wearing-assets", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody($"{{\"assets\":{Avatar["assets"]}}}");
+
+                RestResponse Response = AccountManager.AvatarClient.Execute(request);
+
+                if (Response.IsSuccessful)
+                {
+                    var ResponseJson = JObject.Parse(Response.Content);
+
+                    if (ResponseJson.ContainsKey("invalidAssetIds"))
+                        AccountManager.Instance.InvokeIfRequired(() => new MissingAssets(this, ResponseJson["invalidAssetIds"].Select(asset => asset.Value<long>()).ToArray()).Show());
+                }
+            }
+        }
+
+        public async Task<bool> QuickLogIn(string Code)
+        {
+            if (string.IsNullOrEmpty(Code) || Code.Length != 6) return false;
+            if (!GetCSRFToken(out string Token)) return false;
+
+            using var API = new RestClient("https://apis.roblox.com/");
+            var Response = await API.ExecuteAsync(MakeRequest("auth-token-service/v1/login/enterCode", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(new { code = Code }));
+
+            if (Response.IsSuccessful && Response.Content.TryParseJson(out dynamic Info))
+                if (Utilities.YesNoPrompt("Quick Log In", "Please confirm you are logging in with this device", $"Device: {Info?.deviceInfo ?? "Unknown"}\nLocation: {Info?.location ?? "Unknown"}"))
+                    return (await API.ExecuteAsync(MakeRequest("auth-token-service/v1/login/validateCode", Method.Post).AddHeader("X-CSRF-TOKEN", Token).AddJsonBody(new { code = Code }))).IsSuccessful;
+
+            return false;
+        }
+
+        public string GetField(string Name) => Fields.ContainsKey(Name) ? Fields[Name] : string.Empty;
+        public void SetField(string Name, string Value) { Fields[Name] = Value; AccountManager.SaveAccounts(); }
+        public void RemoveField(string Name) { Fields.Remove(Name); AccountManager.SaveAccounts(); }
     }
 
     public class AccountJson
@@ -723,12 +885,5 @@ namespace RBX_Alt_Manager
         public bool IsEmailVerified { get; set; }
         public int AgeBracket { get; set; }
         public bool UserAbove13 { get; set; }
-    }
-
-    public class PinStatus
-    {
-        public bool isEnabled { get; set; }
-        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-        public double unlockedUntil { get; set; }
     }
 }

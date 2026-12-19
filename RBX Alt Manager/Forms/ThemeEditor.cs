@@ -1,37 +1,53 @@
 ﻿using System;
 using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace RBX_Alt_Manager.Forms
 {
     public partial class ThemeEditor : Form
     {
-        public static Color AccountBackground = SystemColors.Control;
-        public static Color AccountForeground = SystemColors.ControlText;
+        // INI section name kept from RAM so existing theme files and the DefaultTheme resource still load.
+        private const string ThemeSection = "Roblox Account Manager";
 
-        public static Color ButtonsBackground = SystemColors.Control;
-        public static Color ButtonsForeground = SystemColors.ControlText;
-        public static Color ButtonsBorder = SystemColors.Control;
-        public static FlatStyle ButtonStyle = FlatStyle.Standard;
+        // Modern dark defaults; any value saved in SpawnlineTheme.ini still wins (see LoadTheme).
+        public static Color AccountBackground = Color.FromArgb(0x1E1E2A);
+        public static Color AccountForeground = Color.FromArgb(0xECECF4);
 
-        public static Color FormsBackground = SystemColors.Control;
-        public static Color FormsForeground = SystemColors.ControlText;
+        public static Color ButtonsBackground = Color.FromArgb(0x232332);
+        public static Color ButtonsForeground = Color.FromArgb(0xECECF4);
+        public static Color ButtonsBorder = Color.FromArgb(0x2E2E40);
+        public static FlatStyle ButtonStyle = FlatStyle.Flat;
+
+        public static Color FormsBackground = Color.FromArgb(0x13131B);
+        public static Color FormsForeground = Color.FromArgb(0xECECF4);
         public static bool UseDarkTopBar = true;
         public static bool ShowHeaders = true;
 
-        public static Color TextBoxesBackground = SystemColors.Control;
-        public static Color TextBoxesForeground = SystemColors.ControlText;
-        public static Color TextBoxesBorder = Color.FromArgb(0x7A7A7A);
+        public static Color TextBoxesBackground = Color.FromArgb(0x1E1E2A);
+        public static Color TextBoxesForeground = Color.FromArgb(0xECECF4);
+        public static Color TextBoxesBorder = Color.FromArgb(0x2E2E40);
+
+        public static Color LabelBackground = Color.FromArgb(0x1E1E2A);
+        public static Color LabelForeground = Color.FromArgb(0xA6A6BE);
+        public static bool LabelTransparent = true;
+        
+        public static bool LightImages = false;
+        public static Color Accent = Color.FromArgb(0x6A4BD8); // selection and pressed buttons
+        // public static bool UseNormalTabControls = false;
 
         public static string ToHexString(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
-        private static IniFile Theme;
+        private static IniFile ThemeIni;
+        private static IniSection Theme;
 
         public ThemeEditor()
         {
             AccountManager.SetDarkBar(Handle);
 
             InitializeComponent();
+            this.Rescale();
         }
 
         public void ApplyTheme()
@@ -53,7 +69,7 @@ namespace RBX_Alt_Manager.Forms
                     if (!(control is CheckBox)) control.BackColor = ButtonsBackground;
                     control.ForeColor = ButtonsForeground;
                 }
-                else if (control is TextBox || control is RichTextBox || control is Label)
+                else if (control is TextBox || control is RichTextBox)
                 {
                     if (control is Classes.BorderedTextBox)
                     {
@@ -70,6 +86,11 @@ namespace RBX_Alt_Manager.Forms
                     control.BackColor = TextBoxesBackground;
                     control.ForeColor = TextBoxesForeground;
                 }
+                else if (control is Label)
+                {
+                    control.BackColor = LabelTransparent ? Color.Transparent : LabelBackground;
+                    control.ForeColor = LabelForeground;
+                }
                 else if (control is ListBox)
                 {
                     control.BackColor = ButtonsBackground;
@@ -80,46 +101,71 @@ namespace RBX_Alt_Manager.Forms
 
         public static void LoadTheme()
         {
-            if (Theme == null) Theme = new IniFile("RAMTheme.ini");
+            ThemeIni ??= File.Exists(Path.Combine(Environment.CurrentDirectory, "SpawnlineTheme.ini")) ? new IniFile("SpawnlineTheme.ini") : new IniFile();
 
-            if (Theme.KeyExists("AccountsBG")) AccountBackground = ColorTranslator.FromHtml(Theme.Read("AccountsBG"));
-            if (Theme.KeyExists("AccountsFG")) AccountForeground = ColorTranslator.FromHtml(Theme.Read("AccountsFG"));
+            Theme = ThemeIni.Section(ThemeSection);
 
-            if (Theme.KeyExists("ButtonsBG")) ButtonsBackground = ColorTranslator.FromHtml(Theme.Read("ButtonsBG"));
-            if (Theme.KeyExists("ButtonsFG")) ButtonsForeground = ColorTranslator.FromHtml(Theme.Read("ButtonsFG"));
-            if (Theme.KeyExists("ButtonsBC")) ButtonsBorder = ColorTranslator.FromHtml(Theme.Read("ButtonsBC"));
-            if (Theme.KeyExists("ButtonStyle") && Enum.TryParse(Theme.Read("ButtonStyle"), out FlatStyle BS)) ButtonStyle = BS;
+            // bool.TryParse(Theme.Get("DisableCustomTabs"), out UseNormalTabControls);
 
-            if (Theme.KeyExists("FormsBG")) FormsBackground = ColorTranslator.FromHtml(Theme.Read("FormsBG"));
-            if (Theme.KeyExists("FormsFG")) FormsForeground = ColorTranslator.FromHtml(Theme.Read("FormsFG"));
-            if (Theme.KeyExists("DarkTopBar") && bool.TryParse(Theme.Read("DarkTopBar"), out bool DarkTopBar)) UseDarkTopBar = DarkTopBar;
-            if (Theme.KeyExists("ShowHeaders") && bool.TryParse(Theme.Read("ShowHeaders"), out bool bShowHeaders)) ShowHeaders = bShowHeaders;
+            // if (!Theme.Exists("DisableCustomTabs")) { Theme.Set("DisableCustomTabs", "false"); ThemeIni.Save("SpawnlineTheme.ini"); }
 
-            if (Theme.KeyExists("TextBoxesBG")) TextBoxesBackground = ColorTranslator.FromHtml(Theme.Read("TextBoxesBG"));
-            if (Theme.KeyExists("TextBoxesFG")) TextBoxesForeground = ColorTranslator.FromHtml(Theme.Read("TextBoxesFG"));
-            if (Theme.KeyExists("TextBoxesBC")) TextBoxesBorder = ColorTranslator.FromHtml(Theme.Read("TextBoxesBC"));
+            if (Theme.Exists("AccountsBG")) AccountBackground = ColorTranslator.FromHtml(Theme.Get("AccountsBG"));
+            if (Theme.Exists("AccountsFG")) AccountForeground = ColorTranslator.FromHtml(Theme.Get("AccountsFG"));
+
+            if (Theme.Exists("ButtonsBG")) ButtonsBackground = ColorTranslator.FromHtml(Theme.Get("ButtonsBG"));
+            if (Theme.Exists("ButtonsFG")) ButtonsForeground = ColorTranslator.FromHtml(Theme.Get("ButtonsFG"));
+            if (Theme.Exists("ButtonsBC")) ButtonsBorder = ColorTranslator.FromHtml(Theme.Get("ButtonsBC"));
+            if (Theme.Exists("ButtonStyle") && Enum.TryParse(Theme.Get("ButtonStyle"), out FlatStyle BS)) ButtonStyle = BS;
+
+            if (Theme.Exists("FormsBG")) FormsBackground = ColorTranslator.FromHtml(Theme.Get("FormsBG"));
+            if (Theme.Exists("FormsFG")) FormsForeground = ColorTranslator.FromHtml(Theme.Get("FormsFG"));
+            if (Theme.Exists("DarkTopBar") && bool.TryParse(Theme.Get("DarkTopBar"), out bool DarkTopBar)) UseDarkTopBar = DarkTopBar;
+            if (Theme.Exists("ShowHeaders") && bool.TryParse(Theme.Get("ShowHeaders"), out bool bShowHeaders)) ShowHeaders = bShowHeaders;
+
+            if (Theme.Exists("TextBoxesBG")) TextBoxesBackground = ColorTranslator.FromHtml(Theme.Get("TextBoxesBG"));
+            if (Theme.Exists("TextBoxesFG")) TextBoxesForeground = ColorTranslator.FromHtml(Theme.Get("TextBoxesFG"));
+            if (Theme.Exists("TextBoxesBC")) TextBoxesBorder = ColorTranslator.FromHtml(Theme.Get("TextBoxesBC"));
+
+            if (Theme.Exists("TextBoxesBG") && !Theme.Exists("LabelsTransparent")) LabelTransparent = false; // support old themes
+            if (Theme.Exists("LabelsBC")) LabelBackground = ColorTranslator.FromHtml(Theme.Get("LabelsBC")); else LabelBackground = TextBoxesBackground;
+            if (Theme.Exists("LabelsFC")) LabelForeground = ColorTranslator.FromHtml(Theme.Get("LabelsFC")); else LabelForeground = TextBoxesForeground;
+            if (Theme.Exists("Accent")) Accent = ColorTranslator.FromHtml(Theme.Get("Accent"));
+            if (Theme.Exists("LabelsTransparent") && bool.TryParse(Theme.Get("LabelsTransparent"), out bool bLabelTransparent)) LabelTransparent = bLabelTransparent;
+
+            if (!Theme.Exists("LightImages")) Theme.Set("LightImages", FormsBackground.GetBrightness() < 0.5 ? "true" : "false");
+            if (bool.TryParse(Theme.Get("LightImages"), out bool bLightImages)) LightImages = bLightImages;
         }
 
         public static void SaveTheme()
         {
-            if (Theme == null) Theme = new IniFile("RAMTheme.ini");
+            ThemeIni ??= File.Exists(Path.Combine(Environment.CurrentDirectory, "SpawnlineTheme.ini")) ? new IniFile("SpawnlineTheme.ini") : new IniFile();
+            Theme ??= ThemeIni.Section(ThemeSection);
 
-            Theme.Write("AccountsBG", ToHexString(AccountBackground));
-            Theme.Write("AccountsFG", ToHexString(AccountForeground));
+            Theme.Set("AccountsBG", ToHexString(AccountBackground));
+            Theme.Set("AccountsFG", ToHexString(AccountForeground));
 
-            Theme.Write("ButtonsBG", ToHexString(ButtonsBackground));
-            Theme.Write("ButtonsFG", ToHexString(ButtonsForeground));
-            Theme.Write("ButtonsBC", ToHexString(ButtonsBorder));
-            Theme.Write("ButtonStyle", ButtonStyle.ToString());
+            Theme.Set("ButtonsBG", ToHexString(ButtonsBackground));
+            Theme.Set("ButtonsFG", ToHexString(ButtonsForeground));
+            Theme.Set("ButtonsBC", ToHexString(ButtonsBorder));
+            Theme.Set("ButtonStyle", ButtonStyle.ToString());
 
-            Theme.Write("FormsBG", ToHexString(FormsBackground));
-            Theme.Write("FormsFG", ToHexString(FormsForeground));
-            Theme.Write("DarkTopBar", UseDarkTopBar.ToString());
-            Theme.Write("ShowHeaders", ShowHeaders.ToString());
+            Theme.Set("FormsBG", ToHexString(FormsBackground));
+            Theme.Set("FormsFG", ToHexString(FormsForeground));
+            Theme.Set("DarkTopBar", UseDarkTopBar.ToString());
+            Theme.Set("ShowHeaders", ShowHeaders.ToString());
 
-            Theme.Write("TextBoxesBG", ToHexString(TextBoxesBackground));
-            Theme.Write("TextBoxesFG", ToHexString(TextBoxesForeground));
-            Theme.Write("TextBoxesBC", ToHexString(TextBoxesBorder));
+            Theme.Set("TextBoxesBG", ToHexString(TextBoxesBackground));
+            Theme.Set("TextBoxesFG", ToHexString(TextBoxesForeground));
+            Theme.Set("TextBoxesBC", ToHexString(TextBoxesBorder));
+
+            Theme.Set("LabelsBC", ToHexString(LabelBackground));
+            Theme.Set("LabelsFC", ToHexString(LabelForeground));
+            Theme.Set("LabelsTransparent", LabelTransparent.ToString());
+
+            Theme.Set("LightImages", LightImages.ToString());
+            Theme.Set("Accent", ToHexString(Accent));
+
+            ThemeIni.Save("SpawnlineTheme.ini");
         }
 
         private void SetBG_Click(object sender, EventArgs e)
@@ -142,10 +188,15 @@ namespace RBX_Alt_Manager.Forms
 
                     case "Forms":
                         FormsBackground = SelectColor.Color;
+                        LightImages = FormsBackground.GetBrightness() < 0.5;
                         break;
 
                     case "Text Boxes":
                         TextBoxesBackground = SelectColor.Color;
+                        break;
+
+                    case "Labels":
+                        LabelBackground = SelectColor.Color;
                         break;
                 }
 
@@ -179,6 +230,10 @@ namespace RBX_Alt_Manager.Forms
                     case "Text Boxes":
                         TextBoxesForeground = SelectColor.Color;
                         break;
+
+                    case "Labels":
+                        LabelForeground = SelectColor.Color;
+                        break;
                 }
 
                 AccountManager.Instance.ApplyTheme();
@@ -192,6 +247,18 @@ namespace RBX_Alt_Manager.Forms
             e.Cancel = true;
         }
 
+        private void ShowControls(params Control[] controls)
+        {
+            SetBorder.Visible = false;
+            ChangeStyle.Visible = false;
+            HideHeaders.Visible = false;
+            ToggleDarkTopBar.Visible = false;
+            ToggleTransparentBG.Visible = false;
+
+            foreach (Control control in controls)
+                control.Visible = true;
+        }
+
         private void Selection_SelectedIndexChanged(object sender, EventArgs e)
         {
             string Selected = Selection.SelectedItem as string;
@@ -199,40 +266,17 @@ namespace RBX_Alt_Manager.Forms
             if (string.IsNullOrEmpty(Selected)) return;
 
             if (Selected == "Buttons")
-            {
-                SetBorder.Visible = true;
-                ChangeStyle.Visible = true;
-                HideHeaders.Visible = false;
-                ToggleDarkTopBar.Visible = false;
-            }
+                ShowControls(SetBorder, ChangeStyle);
             else if (Selected == "Text Boxes")
-            {
-                SetBorder.Visible = true;
-                ChangeStyle.Visible = false;
-                HideHeaders.Visible = false;
-                ToggleDarkTopBar.Visible = false;
-            }
+                ShowControls(SetBorder);
             else if (Selected == "Accounts")
-            {
-                SetBorder.Visible = false;
-                ChangeStyle.Visible = false;
-                HideHeaders.Visible = true;
-                ToggleDarkTopBar.Visible = false;
-            }
+                ShowControls(HideHeaders);
             else if (Selected == "Forms")
-            {
-                SetBorder.Visible = false;
-                ChangeStyle.Visible = false;
-                HideHeaders.Visible = false;
-                ToggleDarkTopBar.Visible = true;
-            }
+                ShowControls(ToggleDarkTopBar);
+            else if (Selected == "Labels")
+                ShowControls(ToggleTransparentBG);
             else
-            {
-                SetBorder.Visible = false;
-                ChangeStyle.Visible = false;
-                HideHeaders.Visible = false;
-                ToggleDarkTopBar.Visible = false;
-            }
+                ShowControls();
         }
 
         private void SetBorder_Click(object sender, EventArgs e)
@@ -273,11 +317,18 @@ namespace RBX_Alt_Manager.Forms
             SaveTheme();
         }
 
+        private void ToggleTransparentBG_Click(object sender, EventArgs e)
+        {
+            LabelTransparent = !LabelTransparent;
+            AccountManager.Instance.ApplyTheme();
+            SaveTheme();
+        }
+
         private void ToggleDarkTopBar_Click(object sender, EventArgs e)
         {
             UseDarkTopBar = !UseDarkTopBar;
             SaveTheme();
-            MessageBox.Show("This option requires RAM to be restarted.\nThis way not work on older versions of windows.\nEnabled: " + (UseDarkTopBar ? "True" : "False"), "Roblox Account Manager", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("This option requires Spawnline to be restarted.\nThis may not work on older versions of windows.\nEnabled: " + (UseDarkTopBar ? "True" : "false"), "Spawnline", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

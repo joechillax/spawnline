@@ -1,4 +1,6 @@
-﻿namespace RBX_Alt_Manager
+﻿using RBX_Alt_Manager.Classes;
+
+namespace RBX_Alt_Manager
 {
     partial class AccountManager
     {
@@ -31,7 +33,11 @@
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(AccountManager));
             this.LabelJobID = new System.Windows.Forms.Label();
-            this.Add = new System.Windows.Forms.Button();
+            this.AddAccountsStrip = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.manualToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.bulkUserPassToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.byCookieToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.customURLJSToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.Remove = new System.Windows.Forms.Button();
             this.JoinServer = new System.Windows.Forms.Button();
             this.SetDescription = new System.Windows.Forms.Button();
@@ -42,71 +48,133 @@
             this.AccountsStrip = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.addAccountsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.removeAccountToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.copyToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyUsernameToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyPasswordToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.copyUserPassComboToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyProfileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.copyUserIdToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.sortAlphabeticallyToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.quickLogInToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.moveGroupUpToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toggleToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.moveToToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.copyGroupToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.infoToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.groupsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.infoToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.viewFieldsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.ShowDetailsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.getAuthenticationTicketToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copySecurityTokenToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyRbxplayerLinkToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.copyAppLinkToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.HideUsernamesCheckbox = new System.Windows.Forms.CheckBox();
             this.BrowserButton = new System.Windows.Forms.Button();
-            this.ArgumentsB = new System.Windows.Forms.Button();
             this.CurrentPlace = new System.Windows.Forms.Label();
             this.LabelPlaceID = new System.Windows.Forms.Label();
             this.PlaceTimer = new System.Windows.Forms.Timer(this.components);
-            this.JoinDiscord = new System.Windows.Forms.Button();
-            this.OpenApp = new System.Windows.Forms.Button();
-            this.ImportByCookie = new System.Windows.Forms.Button();
+            this.OpenBrowserStrip = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.customURLToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.URLJSToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.joinGroupToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.SaveToAccount = new System.Windows.Forms.Button();
             this.SaveTooltip = new System.Windows.Forms.ToolTip(this.components);
+            this.ShuffleIcon = new System.Windows.Forms.PictureBox();
+            this.DefaultEncryptionButton = new System.Windows.Forms.Button();
+            this.PasswordEncryptionButton = new System.Windows.Forms.Button();
             this.JobID = new RBX_Alt_Manager.Classes.BorderedTextBox();
             this.DonateButton = new System.Windows.Forms.Button();
-            this.SaveTimer = new System.Windows.Forms.Timer(this.components);
             this.AccountsView = new BrightIdeasSoftware.ObjectListView();
             this.Username = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
             this.AccountAlias = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
             this.Description = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
             this.Group = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
+            this.LastUsedColumn = ((BrightIdeasSoftware.OLVColumn)(new BrightIdeasSoftware.OLVColumn()));
             this.EditTheme = new System.Windows.Forms.Button();
+            this.ConfigButton = new System.Windows.Forms.Button();
+            this.HistoryIcon = new System.Windows.Forms.PictureBox();
+            this.PasswordPanel = new System.Windows.Forms.Panel();
+            this.PasswordLayoutPanel = new System.Windows.Forms.TableLayoutPanel();
+            this.UnlockButton = new System.Windows.Forms.Button();
+            this.PasswordTextBox = new System.Windows.Forms.TextBox();
+            this.AccessLabel = new System.Windows.Forms.Label();
+            this.PasswordRequiredLabel = new System.Windows.Forms.Label();
+            this.PasswordSelectionPanel = new System.Windows.Forms.TableLayoutPanel();
+            this.SetPasswordButton = new System.Windows.Forms.Button();
+            this.PasswordSelectionTB = new System.Windows.Forms.TextBox();
+            this.Password2Label = new System.Windows.Forms.Label();
+            this.EncryptionSelectionPanel = new System.Windows.Forms.TableLayoutPanel();
+            this.EncSelectionLabel = new System.Windows.Forms.Label();
+            this.DownloadProgressBar = new System.Windows.Forms.ProgressBar();
+            this.PresenceUpdateTimer = new System.Windows.Forms.Timer(this.components);
+            this.DLChromiumLabel = new System.Windows.Forms.Label();
+            this.Add = new RBX_Alt_Manager.Classes.MenuButton();
+            this.OpenBrowser = new RBX_Alt_Manager.Classes.MenuButton();
             this.UserID = new RBX_Alt_Manager.Classes.BorderedTextBox();
             this.Alias = new RBX_Alt_Manager.Classes.BorderedTextBox();
             this.DescriptionBox = new RBX_Alt_Manager.Classes.BorderedRichTextBox();
             this.PlaceID = new RBX_Alt_Manager.Classes.BorderedTextBox();
-            this.LaunchNexus = new System.Windows.Forms.Button();
+            this.AddAccountsStrip.SuspendLayout();
             this.AccountsStrip.SuspendLayout();
+            this.OpenBrowserStrip.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.ShuffleIcon)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.AccountsView)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.HistoryIcon)).BeginInit();
+            this.PasswordPanel.SuspendLayout();
+            this.PasswordLayoutPanel.SuspendLayout();
+            this.PasswordSelectionPanel.SuspendLayout();
+            this.EncryptionSelectionPanel.SuspendLayout();
             this.SuspendLayout();
             // 
             // LabelJobID
             // 
             this.LabelJobID.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.LabelJobID.AutoSize = true;
-            this.LabelJobID.Location = new System.Drawing.Point(591, 27);
+            this.LabelJobID.Location = new System.Drawing.Point(600, 27);
             this.LabelJobID.Name = "LabelJobID";
             this.LabelJobID.Size = new System.Drawing.Size(38, 13);
             this.LabelJobID.TabIndex = 1000;
             this.LabelJobID.Text = "Job ID";
             this.SaveTooltip.SetToolTip(this.LabelJobID, "Job ID is a unique ID assigned to every roblox server.");
             // 
-            // Add
+            // AddAccountsStrip
             // 
-            this.Add.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.Add.Location = new System.Drawing.Point(13, 266);
-            this.Add.Name = "Add";
-            this.Add.Size = new System.Drawing.Size(95, 23);
-            this.Add.TabIndex = 14;
-            this.Add.Text = "Add Account";
-            this.Add.UseVisualStyleBackColor = true;
-            this.Add.Click += new System.EventHandler(this.Add_Click);
+            this.AddAccountsStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.manualToolStripMenuItem,
+            this.bulkUserPassToolStripMenuItem,
+            this.byCookieToolStripMenuItem,
+            this.customURLJSToolStripMenuItem});
+            this.AddAccountsStrip.Name = "AddAccountsStrip";
+            this.AddAccountsStrip.Size = new System.Drawing.Size(173, 92);
+            // 
+            // manualToolStripMenuItem
+            // 
+            this.manualToolStripMenuItem.Name = "manualToolStripMenuItem";
+            this.manualToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.manualToolStripMenuItem.Text = "Manual Login";
+            this.manualToolStripMenuItem.Click += new System.EventHandler(this.manualToolStripMenuItem_Click);
+            // 
+            // bulkUserPassToolStripMenuItem
+            // 
+            this.bulkUserPassToolStripMenuItem.Name = "bulkUserPassToolStripMenuItem";
+            this.bulkUserPassToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.bulkUserPassToolStripMenuItem.Text = "User:Pass";
+            this.bulkUserPassToolStripMenuItem.Click += new System.EventHandler(this.bulkUserPassToolStripMenuItem_Click);
+            // 
+            // byCookieToolStripMenuItem
+            // 
+            this.byCookieToolStripMenuItem.Name = "byCookieToolStripMenuItem";
+            this.byCookieToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.byCookieToolStripMenuItem.Text = "Cookie(s)";
+            this.byCookieToolStripMenuItem.Click += new System.EventHandler(this.byCookieToolStripMenuItem_Click);
+            // 
+            // customURLJSToolStripMenuItem
+            // 
+            this.customURLJSToolStripMenuItem.Name = "customURLJSToolStripMenuItem";
+            this.customURLJSToolStripMenuItem.Size = new System.Drawing.Size(172, 22);
+            this.customURLJSToolStripMenuItem.Text = "Custom (URL + JS)";
+            this.customURLJSToolStripMenuItem.Click += new System.EventHandler(this.customURLJSToolStripMenuItem_Click);
             // 
             // Remove
             // 
@@ -122,9 +190,9 @@
             // JoinServer
             // 
             this.JoinServer.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.JoinServer.Location = new System.Drawing.Point(504, 69);
+            this.JoinServer.Location = new System.Drawing.Point(503, 67);
             this.JoinServer.Name = "JoinServer";
-            this.JoinServer.Size = new System.Drawing.Size(168, 23);
+            this.JoinServer.Size = new System.Drawing.Size(198, 23);
             this.JoinServer.TabIndex = 4;
             this.JoinServer.Text = "Join Server";
             this.JoinServer.UseVisualStyleBackColor = true;
@@ -177,11 +245,11 @@
             // ServerList
             // 
             this.ServerList.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.ServerList.Location = new System.Drawing.Point(707, 69);
+            this.ServerList.Location = new System.Drawing.Point(707, 67);
             this.ServerList.Name = "ServerList";
             this.ServerList.Size = new System.Drawing.Size(65, 23);
             this.ServerList.TabIndex = 6;
-            this.ServerList.Text = "Server List";
+            this.ServerList.Text = "Utilities";
             this.SaveTooltip.SetToolTip(this.ServerList, "Contains Server List, Games List, and Favorites List");
             this.ServerList.UseVisualStyleBackColor = true;
             this.ServerList.Click += new System.EventHandler(this.ServerList_Click);
@@ -191,13 +259,13 @@
             this.AccountsStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.addAccountsToolStripMenuItem,
             this.removeAccountToolStripMenuItem,
-            this.copyUsernameToolStripMenuItem,
-            this.copyPasswordToolStripMenuItem,
-            this.copyProfileToolStripMenuItem,
+            this.copyToolStripMenuItem,
             this.sortAlphabeticallyToolStripMenuItem,
+            this.quickLogInToolStripMenuItem,
             this.moveGroupUpToolStripMenuItem,
             this.infoToolStripMenuItem,
             this.viewFieldsToolStripMenuItem,
+            this.ShowDetailsToolStripMenuItem,
             this.getAuthenticationTicketToolStripMenuItem,
             this.copySecurityTokenToolStripMenuItem,
             this.copyRbxplayerLinkToolStripMenuItem,
@@ -219,26 +287,52 @@
             this.removeAccountToolStripMenuItem.Text = "Remove Account";
             this.removeAccountToolStripMenuItem.Click += new System.EventHandler(this.removeAccountToolStripMenuItem_Click);
             // 
+            // copyToolStripMenuItem
+            // 
+            this.copyToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.copyUsernameToolStripMenuItem,
+            this.copyPasswordToolStripMenuItem,
+            this.copyUserPassComboToolStripMenuItem,
+            this.copyProfileToolStripMenuItem,
+            this.copyUserIdToolStripMenuItem});
+            this.copyToolStripMenuItem.Name = "copyToolStripMenuItem";
+            this.copyToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.copyToolStripMenuItem.Text = "Copy";
+            // 
             // copyUsernameToolStripMenuItem
             // 
             this.copyUsernameToolStripMenuItem.Name = "copyUsernameToolStripMenuItem";
-            this.copyUsernameToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.copyUsernameToolStripMenuItem.Size = new System.Drawing.Size(197, 22);
             this.copyUsernameToolStripMenuItem.Text = "Copy Username";
             this.copyUsernameToolStripMenuItem.Click += new System.EventHandler(this.copyUsernameToolStripMenuItem_Click);
             // 
             // copyPasswordToolStripMenuItem
             // 
             this.copyPasswordToolStripMenuItem.Name = "copyPasswordToolStripMenuItem";
-            this.copyPasswordToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.copyPasswordToolStripMenuItem.Size = new System.Drawing.Size(197, 22);
             this.copyPasswordToolStripMenuItem.Text = "Copy Password";
             this.copyPasswordToolStripMenuItem.Click += new System.EventHandler(this.copyPasswordToolStripMenuItem_Click);
+            // 
+            // copyUserPassComboToolStripMenuItem
+            // 
+            this.copyUserPassComboToolStripMenuItem.Name = "copyUserPassComboToolStripMenuItem";
+            this.copyUserPassComboToolStripMenuItem.Size = new System.Drawing.Size(197, 22);
+            this.copyUserPassComboToolStripMenuItem.Text = "Copy User Pass Combo";
+            this.copyUserPassComboToolStripMenuItem.Click += new System.EventHandler(this.copyUserPassComboToolStripMenuItem_Click);
             // 
             // copyProfileToolStripMenuItem
             // 
             this.copyProfileToolStripMenuItem.Name = "copyProfileToolStripMenuItem";
-            this.copyProfileToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.copyProfileToolStripMenuItem.Size = new System.Drawing.Size(197, 22);
             this.copyProfileToolStripMenuItem.Text = "Copy Profile";
             this.copyProfileToolStripMenuItem.Click += new System.EventHandler(this.copyProfileToolStripMenuItem_Click);
+            // 
+            // copyUserIdToolStripMenuItem
+            // 
+            this.copyUserIdToolStripMenuItem.Name = "copyUserIdToolStripMenuItem";
+            this.copyUserIdToolStripMenuItem.Size = new System.Drawing.Size(197, 22);
+            this.copyUserIdToolStripMenuItem.Text = "Copy UserId";
+            this.copyUserIdToolStripMenuItem.Click += new System.EventHandler(this.copyUserIdToolStripMenuItem_Click);
             // 
             // sortAlphabeticallyToolStripMenuItem
             // 
@@ -247,11 +341,19 @@
             this.sortAlphabeticallyToolStripMenuItem.Text = "Sort Alphabetically";
             this.sortAlphabeticallyToolStripMenuItem.Click += new System.EventHandler(this.sortAlphabeticallyToolStripMenuItem_Click);
             // 
+            // quickLogInToolStripMenuItem
+            // 
+            this.quickLogInToolStripMenuItem.Name = "quickLogInToolStripMenuItem";
+            this.quickLogInToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.quickLogInToolStripMenuItem.Text = "Quick Log In";
+            this.quickLogInToolStripMenuItem.Click += new System.EventHandler(this.quickLogInToolStripMenuItem_Click);
+            // 
             // moveGroupUpToolStripMenuItem
             // 
             this.moveGroupUpToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.toggleToolStripMenuItem,
-            this.moveToToolStripMenuItem});
+            this.moveToToolStripMenuItem,
+            this.copyGroupToolStripMenuItem});
             this.moveGroupUpToolStripMenuItem.Name = "moveGroupUpToolStripMenuItem";
             this.moveGroupUpToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
             this.moveGroupUpToolStripMenuItem.Text = "Groups";
@@ -269,6 +371,13 @@
             this.moveToToolStripMenuItem.Size = new System.Drawing.Size(167, 22);
             this.moveToToolStripMenuItem.Text = "Move Account To";
             this.moveToToolStripMenuItem.Click += new System.EventHandler(this.moveToToolStripMenuItem_Click);
+            // 
+            // copyGroupToolStripMenuItem
+            // 
+            this.copyGroupToolStripMenuItem.Name = "copyGroupToolStripMenuItem";
+            this.copyGroupToolStripMenuItem.Size = new System.Drawing.Size(167, 22);
+            this.copyGroupToolStripMenuItem.Text = "Copy Group";
+            this.copyGroupToolStripMenuItem.Click += new System.EventHandler(this.copyGroupToolStripMenuItem_Click);
             // 
             // infoToolStripMenuItem
             // 
@@ -299,6 +408,13 @@
             this.viewFieldsToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
             this.viewFieldsToolStripMenuItem.Text = "View Fields";
             this.viewFieldsToolStripMenuItem.Click += new System.EventHandler(this.viewFieldsToolStripMenuItem_Click);
+            // 
+            // ShowDetailsToolStripMenuItem
+            // 
+            this.ShowDetailsToolStripMenuItem.Name = "ShowDetailsToolStripMenuItem";
+            this.ShowDetailsToolStripMenuItem.Size = new System.Drawing.Size(208, 22);
+            this.ShowDetailsToolStripMenuItem.Text = "Dump Details";
+            this.ShowDetailsToolStripMenuItem.Click += new System.EventHandler(this.ShowDetailsToolStripMenuItem_Click);
             // 
             // getAuthenticationTicketToolStripMenuItem
             // 
@@ -347,20 +463,9 @@
             this.BrowserButton.Name = "BrowserButton";
             this.BrowserButton.Size = new System.Drawing.Size(133, 23);
             this.BrowserButton.TabIndex = 13;
-            this.BrowserButton.Text = "Open Account Utilities";
+            this.BrowserButton.Text = "Account Utilities";
             this.BrowserButton.UseVisualStyleBackColor = true;
             this.BrowserButton.Click += new System.EventHandler(this.BrowserButton_Click);
-            // 
-            // ArgumentsB
-            // 
-            this.ArgumentsB.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.ArgumentsB.Location = new System.Drawing.Point(678, 69);
-            this.ArgumentsB.Name = "ArgumentsB";
-            this.ArgumentsB.Size = new System.Drawing.Size(23, 23);
-            this.ArgumentsB.TabIndex = 5;
-            this.ArgumentsB.Text = "A";
-            this.ArgumentsB.UseVisualStyleBackColor = true;
-            this.ArgumentsB.Click += new System.EventHandler(this.ArgumentsB_Click);
             // 
             // CurrentPlace
             // 
@@ -387,40 +492,37 @@
             this.PlaceTimer.Interval = 400;
             this.PlaceTimer.Tick += new System.EventHandler(this.PlaceTimer_Tick);
             // 
-            // JoinDiscord
             // 
-            this.JoinDiscord.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.JoinDiscord.Image = global::RBX_Alt_Manager.Properties.Resources.disc;
-            this.JoinDiscord.Location = new System.Drawing.Point(474, 266);
-            this.JoinDiscord.Name = "JoinDiscord";
-            this.JoinDiscord.Size = new System.Drawing.Size(23, 23);
-            this.JoinDiscord.TabIndex = 19;
-            this.JoinDiscord.TextAlign = System.Drawing.ContentAlignment.BottomCenter;
-            this.JoinDiscord.UseVisualStyleBackColor = true;
-            this.JoinDiscord.Click += new System.EventHandler(this.JoinDiscord_Click);
             // 
-            // OpenApp
+            // OpenBrowserStrip
             // 
-            this.OpenApp.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.OpenApp.Location = new System.Drawing.Point(325, 266);
-            this.OpenApp.Name = "OpenApp";
-            this.OpenApp.Size = new System.Drawing.Size(143, 23);
-            this.OpenApp.TabIndex = 18;
-            this.OpenApp.Text = "Open App";
-            this.OpenApp.UseVisualStyleBackColor = true;
-            this.OpenApp.Click += new System.EventHandler(this.OpenApp_Click);
+            this.OpenBrowserStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.customURLToolStripMenuItem,
+            this.URLJSToolStripMenuItem,
+            this.joinGroupToolStripMenuItem});
+            this.OpenBrowserStrip.Name = "OpenBrowserStrip";
+            this.OpenBrowserStrip.Size = new System.Drawing.Size(161, 70);
             // 
-            // ImportByCookie
+            // customURLToolStripMenuItem
             // 
-            this.ImportByCookie.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.ImportByCookie.Location = new System.Drawing.Point(325, 266);
-            this.ImportByCookie.Name = "ImportByCookie";
-            this.ImportByCookie.Size = new System.Drawing.Size(70, 23);
-            this.ImportByCookie.TabIndex = 17;
-            this.ImportByCookie.Text = "Import";
-            this.ImportByCookie.UseVisualStyleBackColor = true;
-            this.ImportByCookie.Visible = false;
-            this.ImportByCookie.Click += new System.EventHandler(this.ImportByCookie_Click);
+            this.customURLToolStripMenuItem.Name = "customURLToolStripMenuItem";
+            this.customURLToolStripMenuItem.Size = new System.Drawing.Size(160, 22);
+            this.customURLToolStripMenuItem.Text = "URL";
+            this.customURLToolStripMenuItem.Click += new System.EventHandler(this.customURLToolStripMenuItem_Click);
+            // 
+            // URLJSToolStripMenuItem
+            // 
+            this.URLJSToolStripMenuItem.Name = "URLJSToolStripMenuItem";
+            this.URLJSToolStripMenuItem.Size = new System.Drawing.Size(160, 22);
+            this.URLJSToolStripMenuItem.Text = "URL + Javascript";
+            this.URLJSToolStripMenuItem.Click += new System.EventHandler(this.URLJSToolStripMenuItem_Click);
+            // 
+            // joinGroupToolStripMenuItem
+            // 
+            this.joinGroupToolStripMenuItem.Name = "joinGroupToolStripMenuItem";
+            this.joinGroupToolStripMenuItem.Size = new System.Drawing.Size(160, 22);
+            this.joinGroupToolStripMenuItem.Text = "Join Group";
+            this.joinGroupToolStripMenuItem.Click += new System.EventHandler(this.joinGroupToolStripMenuItem_Click);
             // 
             // SaveToAccount
             // 
@@ -441,17 +543,69 @@
             // 
             this.SaveTooltip.ToolTipIcon = System.Windows.Forms.ToolTipIcon.Info;
             // 
+            // ShuffleIcon
+            // 
+            this.ShuffleIcon.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.ShuffleIcon.BackColor = System.Drawing.Color.Transparent;
+            this.ShuffleIcon.Image = global::RBX_Alt_Manager.Properties.Resources.ShuffleIcon;
+            this.ShuffleIcon.Location = new System.Drawing.Point(583, 45);
+            this.ShuffleIcon.Name = "ShuffleIcon";
+            this.ShuffleIcon.Size = new System.Drawing.Size(18, 16);
+            this.ShuffleIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.ShuffleIcon.TabIndex = 1004;
+            this.ShuffleIcon.TabStop = false;
+            this.SaveTooltip.SetToolTip(this.ShuffleIcon, "Selects a random JobId every single time you press \"Join Server\"\r\nThis setting wi" +
+        "ll be ignored if you have a JobId set");
+            this.ShuffleIcon.Click += new System.EventHandler(this.ShuffleIcon_Click);
+            // 
+            // DefaultEncryptionButton
+            // 
+            this.DefaultEncryptionButton.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.DefaultEncryptionButton.Cursor = System.Windows.Forms.Cursors.Help;
+            this.DefaultEncryptionButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.DefaultEncryptionButton.Location = new System.Drawing.Point(3, 59);
+            this.DefaultEncryptionButton.Name = "DefaultEncryptionButton";
+            this.DefaultEncryptionButton.Size = new System.Drawing.Size(474, 50);
+            this.DefaultEncryptionButton.TabIndex = 3;
+            this.DefaultEncryptionButton.Tag = "UseControlFont";
+            this.DefaultEncryptionButton.Text = "Default Encryption";
+            this.SaveTooltip.SetToolTip(this.DefaultEncryptionButton, "This encryption method doesn\'t allow sharing\r\nyour account data across multiple d" +
+        "evices\r\nunless you manually decrypt the data");
+            this.DefaultEncryptionButton.UseVisualStyleBackColor = true;
+            this.DefaultEncryptionButton.Click += new System.EventHandler(this.DefaultEncryptionButton_Click);
+            // 
+            // PasswordEncryptionButton
+            // 
+            this.PasswordEncryptionButton.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordEncryptionButton.Cursor = System.Windows.Forms.Cursors.Help;
+            this.PasswordEncryptionButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.PasswordEncryptionButton.Location = new System.Drawing.Point(3, 115);
+            this.PasswordEncryptionButton.Name = "PasswordEncryptionButton";
+            this.PasswordEncryptionButton.Size = new System.Drawing.Size(474, 51);
+            this.PasswordEncryptionButton.TabIndex = 5;
+            this.PasswordEncryptionButton.Tag = "UseControlFont";
+            this.PasswordEncryptionButton.Text = "Password Locked (Recommended)";
+            this.SaveTooltip.SetToolTip(this.PasswordEncryptionButton, "This encryption method allows sharing\r\nyour account data across multiple devices\r" +
+        "\nand is recommended in order to prevent loss\r\nof data which can also be easily s" +
+        "tored securely");
+            this.PasswordEncryptionButton.UseVisualStyleBackColor = true;
+            this.PasswordEncryptionButton.Click += new System.EventHandler(this.PasswordEncryptionButton_Click);
+            // 
             // JobID
             // 
             this.JobID.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.JobID.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(122)))), ((int)(((byte)(122)))));
-            this.JobID.Location = new System.Drawing.Point(594, 43);
+            this.JobID.Location = new System.Drawing.Point(602, 43);
             this.JobID.Name = "JobID";
-            this.JobID.Size = new System.Drawing.Size(150, 20);
+            this.JobID.Size = new System.Drawing.Size(143, 20);
             this.JobID.TabIndex = 2;
             this.SaveTooltip.SetToolTip(this.JobID, "Job ID is a unique ID assigned to every roblox server.\r\nYou may also put a Privat" +
         "e Server link in this box to join it.");
-            this.JobID.TextChanged += new System.EventHandler(this.JobID_TextChanged);
+            this.JobID.Click += new System.EventHandler(this.JobID_Click);
             // 
             // DonateButton
             // 
@@ -466,17 +620,13 @@
             this.DonateButton.UseVisualStyleBackColor = true;
             this.DonateButton.Click += new System.EventHandler(this.DonateButton_Click);
             // 
-            // SaveTimer
-            // 
-            this.SaveTimer.Interval = 2500;
-            this.SaveTimer.Tick += new System.EventHandler(this.SaveTimer_Tick);
-            // 
             // AccountsView
             // 
             this.AccountsView.AllColumns.Add(this.Username);
             this.AccountsView.AllColumns.Add(this.AccountAlias);
             this.AccountsView.AllColumns.Add(this.Description);
             this.AccountsView.AllColumns.Add(this.Group);
+            this.AccountsView.AllColumns.Add(this.LastUsedColumn);
             this.AccountsView.AllowDrop = true;
             this.AccountsView.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
@@ -505,11 +655,13 @@
             this.AccountsView.View = System.Windows.Forms.View.Details;
             this.AccountsView.ModelCanDrop += new System.EventHandler<BrightIdeasSoftware.ModelDropEventArgs>(this.AccountsView_ModelCanDrop);
             this.AccountsView.ModelDropped += new System.EventHandler<BrightIdeasSoftware.ModelDropEventArgs>(this.AccountsView_ModelDropped);
+            this.AccountsView.Scroll += new System.EventHandler<System.Windows.Forms.ScrollEventArgs>(this.AccountsView_Scroll);
             this.AccountsView.SelectedIndexChanged += new System.EventHandler(this.AccountsView_SelectedIndexChanged);
             // 
             // Username
             // 
             this.Username.AspectName = "Username";
+            this.Username.IsEditable = false;
             this.Username.Sortable = false;
             this.Username.Text = "Username";
             this.Username.Width = 130;
@@ -529,10 +681,18 @@
             // Group
             // 
             this.Group.AspectName = "Group";
-            this.Group.MaximumWidth = 0;
-            this.Group.MinimumWidth = 0;
             this.Group.Text = "";
             this.Group.Width = 0;
+            // 
+            // LastUsedColumn
+            // 
+            this.LastUsedColumn.AspectName = "LastUse";
+            this.LastUsedColumn.AspectToStringFormat = "{0:MM/dd/yyyy hh:mm tt}";
+            this.LastUsedColumn.DisplayIndex = 4;
+            this.LastUsedColumn.IsVisible = false;
+            this.LastUsedColumn.Text = "Last Used";
+            this.LastUsedColumn.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.LastUsedColumn.Width = 130;
             // 
             // EditTheme
             // 
@@ -544,6 +704,272 @@
             this.EditTheme.Text = "Edit Theme";
             this.EditTheme.UseVisualStyleBackColor = true;
             this.EditTheme.Click += new System.EventHandler(this.EditTheme_Click);
+            // 
+            // ConfigButton
+            // 
+            this.ConfigButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.ConfigButton.FlatAppearance.BorderSize = 0;
+            this.ConfigButton.Image = global::RBX_Alt_Manager.Properties.Resources.configIcon;
+            this.ConfigButton.ImageAlign = System.Drawing.ContentAlignment.BottomRight;
+            this.ConfigButton.Location = new System.Drawing.Point(720, 6);
+            this.ConfigButton.Name = "ConfigButton";
+            this.ConfigButton.Size = new System.Drawing.Size(24, 24);
+            this.ConfigButton.TabIndex = 1002;
+            this.ConfigButton.UseVisualStyleBackColor = true;
+            this.ConfigButton.Click += new System.EventHandler(this.ConfigButton_Click);
+            // 
+            // HistoryIcon
+            // 
+            this.HistoryIcon.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.HistoryIcon.BackColor = System.Drawing.Color.Transparent;
+            this.HistoryIcon.Image = global::RBX_Alt_Manager.Properties.Resources.icons8_history_32;
+            this.HistoryIcon.Location = new System.Drawing.Point(583, 27);
+            this.HistoryIcon.Name = "HistoryIcon";
+            this.HistoryIcon.Size = new System.Drawing.Size(16, 16);
+            this.HistoryIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.HistoryIcon.TabIndex = 1003;
+            this.HistoryIcon.TabStop = false;
+            this.HistoryIcon.MouseHover += new System.EventHandler(this.HistoryIcon_MouseHover);
+            // 
+            // PasswordPanel
+            // 
+            this.PasswordPanel.Controls.Add(this.PasswordLayoutPanel);
+            this.PasswordPanel.Controls.Add(this.PasswordSelectionPanel);
+            this.PasswordPanel.Controls.Add(this.EncryptionSelectionPanel);
+            this.PasswordPanel.Location = new System.Drawing.Point(1200, 0);
+            this.PasswordPanel.Name = "PasswordPanel";
+            this.PasswordPanel.Size = new System.Drawing.Size(784, 301);
+            this.PasswordPanel.TabIndex = 1005;
+            this.PasswordPanel.Visible = false;
+            this.PasswordPanel.VisibleChanged += new System.EventHandler(this.PasswordPanel_VisibleChanged);
+            // 
+            // PasswordLayoutPanel
+            // 
+            this.PasswordLayoutPanel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordLayoutPanel.ColumnCount = 1;
+            this.PasswordLayoutPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.PasswordLayoutPanel.Controls.Add(this.UnlockButton, 0, 3);
+            this.PasswordLayoutPanel.Controls.Add(this.PasswordTextBox, 0, 2);
+            this.PasswordLayoutPanel.Controls.Add(this.AccessLabel, 0, 0);
+            this.PasswordLayoutPanel.Controls.Add(this.PasswordRequiredLabel, 0, 1);
+            this.PasswordLayoutPanel.Location = new System.Drawing.Point(192, 85);
+            this.PasswordLayoutPanel.Name = "PasswordLayoutPanel";
+            this.PasswordLayoutPanel.RowCount = 4;
+            this.PasswordLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.PasswordLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.PasswordLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
+            this.PasswordLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.PasswordLayoutPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.PasswordLayoutPanel.Size = new System.Drawing.Size(400, 130);
+            this.PasswordLayoutPanel.TabIndex = 5;
+            // 
+            // UnlockButton
+            // 
+            this.UnlockButton.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.UnlockButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.UnlockButton.Location = new System.Drawing.Point(3, 92);
+            this.UnlockButton.Name = "UnlockButton";
+            this.UnlockButton.Size = new System.Drawing.Size(394, 35);
+            this.UnlockButton.TabIndex = 3;
+            this.UnlockButton.Tag = "UseControlFont";
+            this.UnlockButton.Text = "Continue";
+            this.UnlockButton.UseVisualStyleBackColor = true;
+            this.UnlockButton.Click += new System.EventHandler(this.UnlockButton_Click);
+            // 
+            // PasswordTextBox
+            // 
+            this.PasswordTextBox.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordTextBox.Location = new System.Drawing.Point(3, 67);
+            this.PasswordTextBox.Name = "PasswordTextBox";
+            this.PasswordTextBox.PasswordChar = '*';
+            this.PasswordTextBox.Size = new System.Drawing.Size(394, 20);
+            this.PasswordTextBox.TabIndex = 2;
+            this.PasswordTextBox.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.PasswordTextBox_KeyPress);
+            // 
+            // AccessLabel
+            // 
+            this.AccessLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.AccessLabel.AutoSize = true;
+            this.AccessLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.AccessLabel.Location = new System.Drawing.Point(3, 0);
+            this.AccessLabel.Name = "AccessLabel";
+            this.AccessLabel.Size = new System.Drawing.Size(394, 25);
+            this.AccessLabel.TabIndex = 1;
+            this.AccessLabel.Tag = "UseControlFont";
+            this.AccessLabel.Text = "Restricted Access";
+            this.AccessLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // PasswordRequiredLabel
+            // 
+            this.PasswordRequiredLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordRequiredLabel.AutoSize = true;
+            this.PasswordRequiredLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 13F);
+            this.PasswordRequiredLabel.Location = new System.Drawing.Point(3, 25);
+            this.PasswordRequiredLabel.Name = "PasswordRequiredLabel";
+            this.PasswordRequiredLabel.Size = new System.Drawing.Size(394, 39);
+            this.PasswordRequiredLabel.TabIndex = 0;
+            this.PasswordRequiredLabel.Tag = "UseControlFont";
+            this.PasswordRequiredLabel.Text = "Please enter your password to continue";
+            this.PasswordRequiredLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // PasswordSelectionPanel
+            // 
+            this.PasswordSelectionPanel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordSelectionPanel.ColumnCount = 1;
+            this.PasswordSelectionPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.PasswordSelectionPanel.Controls.Add(this.SetPasswordButton, 0, 2);
+            this.PasswordSelectionPanel.Controls.Add(this.PasswordSelectionTB, 0, 1);
+            this.PasswordSelectionPanel.Controls.Add(this.Password2Label, 0, 0);
+            this.PasswordSelectionPanel.Location = new System.Drawing.Point(242, 80);
+            this.PasswordSelectionPanel.Name = "PasswordSelectionPanel";
+            this.PasswordSelectionPanel.RowCount = 3;
+            this.PasswordSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.PasswordSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.PasswordSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.PasswordSelectionPanel.Size = new System.Drawing.Size(300, 88);
+            this.PasswordSelectionPanel.TabIndex = 6;
+            // 
+            // SetPasswordButton
+            // 
+            this.SetPasswordButton.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.SetPasswordButton.Enabled = false;
+            this.SetPasswordButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.SetPasswordButton.Location = new System.Drawing.Point(3, 51);
+            this.SetPasswordButton.Name = "SetPasswordButton";
+            this.SetPasswordButton.Size = new System.Drawing.Size(294, 34);
+            this.SetPasswordButton.TabIndex = 3;
+            this.SetPasswordButton.Tag = "UseControlFont";
+            this.SetPasswordButton.Text = "Continue";
+            this.SetPasswordButton.UseVisualStyleBackColor = true;
+            this.SetPasswordButton.Click += new System.EventHandler(this.SetPasswordButton_Click);
+            // 
+            // PasswordSelectionTB
+            // 
+            this.PasswordSelectionTB.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.PasswordSelectionTB.Location = new System.Drawing.Point(3, 25);
+            this.PasswordSelectionTB.Name = "PasswordSelectionTB";
+            this.PasswordSelectionTB.PasswordChar = '*';
+            this.PasswordSelectionTB.ShortcutsEnabled = false;
+            this.PasswordSelectionTB.Size = new System.Drawing.Size(294, 20);
+            this.PasswordSelectionTB.TabIndex = 2;
+            this.PasswordSelectionTB.TextChanged += new System.EventHandler(this.PasswordSelectionTB_TextChanged);
+            // 
+            // Password2Label
+            // 
+            this.Password2Label.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.Password2Label.AutoSize = true;
+            this.Password2Label.Font = new System.Drawing.Font("Microsoft Sans Serif", 13F);
+            this.Password2Label.Location = new System.Drawing.Point(3, 0);
+            this.Password2Label.Name = "Password2Label";
+            this.Password2Label.Size = new System.Drawing.Size(294, 22);
+            this.Password2Label.TabIndex = 0;
+            this.Password2Label.Tag = "UseControlFont";
+            this.Password2Label.Text = "Password";
+            this.Password2Label.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // EncryptionSelectionPanel
+            // 
+            this.EncryptionSelectionPanel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.EncryptionSelectionPanel.ColumnCount = 1;
+            this.EncryptionSelectionPanel.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.EncryptionSelectionPanel.Controls.Add(this.PasswordEncryptionButton, 0, 2);
+            this.EncryptionSelectionPanel.Controls.Add(this.EncSelectionLabel, 0, 0);
+            this.EncryptionSelectionPanel.Controls.Add(this.DefaultEncryptionButton, 0, 1);
+            this.EncryptionSelectionPanel.Location = new System.Drawing.Point(152, 65);
+            this.EncryptionSelectionPanel.Name = "EncryptionSelectionPanel";
+            this.EncryptionSelectionPanel.RowCount = 3;
+            this.EncryptionSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.EncryptionSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.EncryptionSelectionPanel.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.EncryptionSelectionPanel.Size = new System.Drawing.Size(480, 169);
+            this.EncryptionSelectionPanel.TabIndex = 6;
+            this.EncryptionSelectionPanel.Visible = false;
+            // 
+            // EncSelectionLabel
+            // 
+            this.EncSelectionLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.EncSelectionLabel.AutoSize = true;
+            this.EncSelectionLabel.Font = new System.Drawing.Font("Microsoft Sans Serif", 13F);
+            this.EncSelectionLabel.Location = new System.Drawing.Point(3, 0);
+            this.EncSelectionLabel.Name = "EncSelectionLabel";
+            this.EncSelectionLabel.Size = new System.Drawing.Size(474, 56);
+            this.EncSelectionLabel.TabIndex = 4;
+            this.EncSelectionLabel.Tag = "UseControlFont";
+            this.EncSelectionLabel.Text = "Please select how you want your data to be secured";
+            this.EncSelectionLabel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            // 
+            // DownloadProgressBar
+            // 
+            this.DownloadProgressBar.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.DownloadProgressBar.BackColor = System.Drawing.SystemColors.MenuText;
+            this.DownloadProgressBar.Cursor = System.Windows.Forms.Cursors.Help;
+            this.DownloadProgressBar.Location = new System.Drawing.Point(13, 277);
+            this.DownloadProgressBar.Name = "DownloadProgressBar";
+            this.DownloadProgressBar.Size = new System.Drawing.Size(196, 11);
+            this.DownloadProgressBar.Style = System.Windows.Forms.ProgressBarStyle.Continuous;
+            this.DownloadProgressBar.TabIndex = 7;
+            this.DownloadProgressBar.Visible = false;
+            this.DownloadProgressBar.Click += new System.EventHandler(this.DownloadProgressBar_Click);
+            // 
+            // PresenceUpdateTimer
+            // 
+            this.PresenceUpdateTimer.Interval = 60000;
+            // 
+            // DLChromiumLabel
+            // 
+            this.DLChromiumLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.DLChromiumLabel.AutoSize = true;
+            this.DLChromiumLabel.Cursor = System.Windows.Forms.Cursors.Help;
+            this.DLChromiumLabel.Location = new System.Drawing.Point(49, 261);
+            this.DLChromiumLabel.Name = "DLChromiumLabel";
+            this.DLChromiumLabel.Size = new System.Drawing.Size(127, 13);
+            this.DLChromiumLabel.TabIndex = 1006;
+            this.DLChromiumLabel.Text = "Downloading Chromium...";
+            this.DLChromiumLabel.Visible = false;
+            this.DLChromiumLabel.Click += new System.EventHandler(this.DLChromiumLabel_Click);
+            // 
+            // Add
+            // 
+            this.Add.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.Add.Location = new System.Drawing.Point(13, 266);
+            this.Add.Menu = this.AddAccountsStrip;
+            this.Add.Name = "Add";
+            this.Add.Size = new System.Drawing.Size(95, 23);
+            this.Add.TabIndex = 14;
+            this.Add.Text = "Add Account";
+            this.Add.UseVisualStyleBackColor = true;
+            this.Add.Click += new System.EventHandler(this.Add_Click);
+            // 
+            // OpenBrowser
+            // 
+            this.OpenBrowser.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.OpenBrowser.Location = new System.Drawing.Point(325, 266);
+            this.OpenBrowser.Menu = this.OpenBrowserStrip;
+            this.OpenBrowser.Name = "OpenBrowser";
+            this.OpenBrowser.Size = new System.Drawing.Size(143, 23);
+            this.OpenBrowser.TabIndex = 18;
+            this.OpenBrowser.Text = "Open Browser";
+            this.OpenBrowser.UseVisualStyleBackColor = true;
+            this.OpenBrowser.Click += new System.EventHandler(this.OpenBrowser_Click);
             // 
             // UserID
             // 
@@ -581,21 +1007,11 @@
             this.PlaceID.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(122)))), ((int)(((byte)(122)))), ((int)(((byte)(122)))));
             this.PlaceID.Location = new System.Drawing.Point(504, 43);
             this.PlaceID.Name = "PlaceID";
-            this.PlaceID.Size = new System.Drawing.Size(84, 20);
+            this.PlaceID.Size = new System.Drawing.Size(78, 20);
             this.PlaceID.TabIndex = 1;
             this.PlaceID.Text = "5315046213";
+            this.PlaceID.Click += new System.EventHandler(this.PlaceID_Click);
             this.PlaceID.TextChanged += new System.EventHandler(this.PlaceID_TextChanged);
-            // 
-            // LaunchNexus
-            // 
-            this.LaunchNexus.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.LaunchNexus.Location = new System.Drawing.Point(639, 266);
-            this.LaunchNexus.Name = "LaunchNexus";
-            this.LaunchNexus.Size = new System.Drawing.Size(133, 23);
-            this.LaunchNexus.TabIndex = 14;
-            this.LaunchNexus.Text = "Account Control";
-            this.LaunchNexus.UseVisualStyleBackColor = true;
-            this.LaunchNexus.Click += new System.EventHandler(this.LaunchNexus_Click);
             // 
             // AccountManager
             // 
@@ -603,15 +1019,17 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(784, 301);
-            this.Controls.Add(this.LaunchNexus);
+            this.Controls.Add(this.Remove);
+            this.Controls.Add(this.Add);
+            this.Controls.Add(this.DLChromiumLabel);
+            this.Controls.Add(this.ShuffleIcon);
+            this.Controls.Add(this.HistoryIcon);
+            this.Controls.Add(this.ConfigButton);
             this.Controls.Add(this.DonateButton);
             this.Controls.Add(this.EditTheme);
             this.Controls.Add(this.SaveToAccount);
-            this.Controls.Add(this.ImportByCookie);
-            this.Controls.Add(this.OpenApp);
-            this.Controls.Add(this.JoinDiscord);
+            this.Controls.Add(this.OpenBrowser);
             this.Controls.Add(this.CurrentPlace);
-            this.Controls.Add(this.ArgumentsB);
             this.Controls.Add(this.BrowserButton);
             this.Controls.Add(this.HideUsernamesCheckbox);
             this.Controls.Add(this.ServerList);
@@ -623,25 +1041,35 @@
             this.Controls.Add(this.DescriptionBox);
             this.Controls.Add(this.SetDescription);
             this.Controls.Add(this.JoinServer);
-            this.Controls.Add(this.Remove);
-            this.Controls.Add(this.Add);
             this.Controls.Add(this.LabelJobID);
             this.Controls.Add(this.LabelPlaceID);
             this.Controls.Add(this.JobID);
             this.Controls.Add(this.PlaceID);
             this.Controls.Add(this.AccountsView);
+            this.Controls.Add(this.PasswordPanel);
+            this.Controls.Add(this.DownloadProgressBar);
             this.HelpButton = true;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
             this.MinimumSize = new System.Drawing.Size(800, 340);
             this.Name = "AccountManager";
-            this.Text = "Roblox Account Manager";
-            this.HelpButtonClicked += new System.ComponentModel.CancelEventHandler(this.AccountManager_HelpButtonClicked);
+            this.Text = "Spawnline";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.AccountManager_FormClosing);
             this.Load += new System.EventHandler(this.AccountManager_Load);
             this.Shown += new System.EventHandler(this.AccountManager_Shown);
+            this.AddAccountsStrip.ResumeLayout(false);
             this.AccountsStrip.ResumeLayout(false);
+            this.OpenBrowserStrip.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.ShuffleIcon)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.AccountsView)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.HistoryIcon)).EndInit();
+            this.PasswordPanel.ResumeLayout(false);
+            this.PasswordLayoutPanel.ResumeLayout(false);
+            this.PasswordLayoutPanel.PerformLayout();
+            this.PasswordSelectionPanel.ResumeLayout(false);
+            this.PasswordSelectionPanel.PerformLayout();
+            this.EncryptionSelectionPanel.ResumeLayout(false);
+            this.EncryptionSelectionPanel.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -651,7 +1079,7 @@
         public Classes.BorderedTextBox PlaceID;
         public Classes.BorderedTextBox JobID;
         private System.Windows.Forms.Label LabelJobID;
-        private System.Windows.Forms.Button Add;
+        private MenuButton Add;
         private System.Windows.Forms.Button Remove;
         private System.Windows.Forms.Button JoinServer;
         private System.Windows.Forms.Button SetDescription;
@@ -666,27 +1094,23 @@
         private System.Windows.Forms.ToolStripMenuItem addAccountsToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem removeAccountToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem infoToolStripMenuItem;
-        private System.Windows.Forms.CheckBox HideUsernamesCheckbox;
+        internal System.Windows.Forms.CheckBox HideUsernamesCheckbox;
         private System.Windows.Forms.ToolStripMenuItem getAuthenticationTicketToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copyRbxplayerLinkToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copyUsernameToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copySecurityTokenToolStripMenuItem;
         private System.Windows.Forms.Button BrowserButton;
-        private System.Windows.Forms.Button ArgumentsB;
-        private System.Windows.Forms.Label CurrentPlace;
+        internal System.Windows.Forms.Label CurrentPlace;
         private System.Windows.Forms.Label LabelPlaceID;
         private System.Windows.Forms.Timer PlaceTimer;
         private System.Windows.Forms.ToolStripMenuItem moveGroupUpToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem moveToToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem copyAppLinkToolStripMenuItem;
-        private System.Windows.Forms.Button JoinDiscord;
-        private System.Windows.Forms.Button OpenApp;
-        private System.Windows.Forms.Button ImportByCookie;
+        private MenuButton OpenBrowser;
         private System.Windows.Forms.ToolStripMenuItem copyProfileToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem viewFieldsToolStripMenuItem;
         private System.Windows.Forms.Button SaveToAccount;
         private System.Windows.Forms.ToolTip SaveTooltip;
-        private System.Windows.Forms.Timer SaveTimer;
         public BrightIdeasSoftware.ObjectListView AccountsView;
         private BrightIdeasSoftware.OLVColumn Group;
         private BrightIdeasSoftware.OLVColumn Username;
@@ -698,7 +1122,42 @@
         private System.Windows.Forms.ToolStripMenuItem groupsToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem infoToolStripMenuItem1;
         private System.Windows.Forms.Button DonateButton;
-        private System.Windows.Forms.Button LaunchNexus;
         private System.Windows.Forms.ToolStripMenuItem copyPasswordToolStripMenuItem;
+        private System.Windows.Forms.Button ConfigButton;
+        private System.Windows.Forms.ToolStripMenuItem copyToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem copyUserIdToolStripMenuItem;
+        private System.Windows.Forms.PictureBox HistoryIcon;
+        private BrightIdeasSoftware.OLVColumn LastUsedColumn;
+        private System.Windows.Forms.ToolStripMenuItem copyGroupToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem copyUserPassComboToolStripMenuItem;
+        private System.Windows.Forms.PictureBox ShuffleIcon;
+        private System.Windows.Forms.ToolStripMenuItem ShowDetailsToolStripMenuItem;
+        private System.Windows.Forms.ContextMenuStrip AddAccountsStrip;
+        private System.Windows.Forms.ToolStripMenuItem manualToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem bulkUserPassToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem byCookieToolStripMenuItem;
+        private System.Windows.Forms.ContextMenuStrip OpenBrowserStrip;
+        private System.Windows.Forms.ToolStripMenuItem customURLToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem URLJSToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem joinGroupToolStripMenuItem;
+        private System.Windows.Forms.Panel PasswordPanel;
+        private System.Windows.Forms.TextBox PasswordTextBox;
+        private System.Windows.Forms.Label AccessLabel;
+        private System.Windows.Forms.Button UnlockButton;
+        private System.Windows.Forms.TableLayoutPanel PasswordLayoutPanel;
+        private System.Windows.Forms.Label PasswordRequiredLabel;
+        private System.Windows.Forms.TableLayoutPanel EncryptionSelectionPanel;
+        private System.Windows.Forms.Label EncSelectionLabel;
+        private System.Windows.Forms.Button DefaultEncryptionButton;
+        private System.Windows.Forms.Button PasswordEncryptionButton;
+        private System.Windows.Forms.TableLayoutPanel PasswordSelectionPanel;
+        private System.Windows.Forms.Button SetPasswordButton;
+        private System.Windows.Forms.TextBox PasswordSelectionTB;
+        private System.Windows.Forms.Label Password2Label;
+        private System.Windows.Forms.Timer PresenceUpdateTimer;
+        private System.Windows.Forms.ToolStripMenuItem quickLogInToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem customURLJSToolStripMenuItem;
+        private System.Windows.Forms.ProgressBar DownloadProgressBar;
+        private System.Windows.Forms.Label DLChromiumLabel;
     }
 }

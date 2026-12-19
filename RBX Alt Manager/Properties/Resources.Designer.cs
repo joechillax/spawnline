@@ -19,7 +19,7 @@ namespace RBX_Alt_Manager.Properties {
     // class via a tool like ResGen or Visual Studio.
     // To add or remove a member, edit your .ResX file then rerun ResGen
     // with the /str option, or rebuild your VS project.
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "16.0.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     internal class Resources {
@@ -61,14 +61,67 @@ namespace RBX_Alt_Manager.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        internal static byte[] App {
+            get {
+                object obj = ResourceManager.GetObject("App", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 5E0BA1895CF088E6D6907B8ABBD8CD41C86F39CC642351A9AB0BF458BF1F5B31.
+        /// </summary>
+        internal static string AppConfigHash {
+            get {
+                return ResourceManager.GetString("AppConfigHash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to https://github.com/ic3w0lf22/Roblox-Account-Manager/releases/download/3.5.2/CEF.zip.
+        /// </summary>
+        internal static string CefSharpDownload {
+            get {
+                return ResourceManager.GetString("CefSharpDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap disc {
+        internal static System.Drawing.Bitmap configIcon {
             get {
-                object obj = ResourceManager.GetObject("disc", resourceCulture);
+                object obj = ResourceManager.GetObject("configIcon", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to [Spawnline]
+        ///AccountsBG=#1E1F28
+        ///AccountsFG=#FFFFFF
+        ///ButtonsBG=#292929
+        ///ButtonsFG=#FFFFFF
+        ///ButtonsBC=#282828
+        ///ButtonStyle=Popup
+        ///FormsBG=#292929
+        ///FormsFG=#FFFFFF
+        ///DarkTopBar=True
+        ///LightImages=True
+        ///LabelsTransparent=True
+        ///ShowHeaders=True
+        ///TextBoxesBG=#3A3A3A
+        ///TextBoxesFG=#FFFFFF
+        ///TextBoxesBC=#282828.
+        /// </summary>
+        internal static string DefaultTheme {
+            get {
+                return ResourceManager.GetString("DefaultTheme", resourceCulture);
+            }
+        }
+        
         
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
@@ -81,54 +134,78 @@ namespace RBX_Alt_Manager.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
-        internal static System.Drawing.Bitmap offline {
+        internal static byte[] handle {
             get {
-                object obj = ResourceManager.GetObject("offline", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
+                object obj = ResourceManager.GetObject("handle", resourceCulture);
+                return ((byte[])(obj));
             }
         }
         
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap online {
+        internal static System.Drawing.Bitmap icons8_history_32 {
             get {
-                object obj = ResourceManager.GetObject("online", resourceCulture);
+                object obj = ResourceManager.GetObject("icons8_history_32", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        internal static byte[] libsodium {
+            get {
+                object obj = ResourceManager.GetObject("libsodium", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Byte[].
+        /// </summary>
+        internal static byte[] log4 {
+            get {
+                object obj = ResourceManager.GetObject("log4", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to E4B10630D9EC2AF508DE31752FBBC6816C7426C40A3E57F0A085CE7F42C77BD5.
+        /// </summary>
+        internal static string Log4ConfigHash {
+            get {
+                return ResourceManager.GetString("Log4ConfigHash", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &lt;style&gt;*{{color:rgba(232,230,227,1);font-family:Arial,Helvetica,sans-serif}}a{{color:#4892f1}}li{{font-size:20px}}body{{background-color:#131516}}code{{background-color:rgba(255,255,255,.12);font-size:18px}}&lt;/style&gt;&lt;script crossorigin=anonymous integrity=&quot;sha512-3gJwYpMe3QewGELv8k/BX9vcqhryRdzRMxVfq6ngyWXwo03GFEzjsUm8Q7RZcHPHksttq7/GFoxjCVUjkjvPdw==&quot;referrerpolicy=no-referrer src=https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js&gt;&lt;/script&gt;&lt;script crossorigin=anonymous integrity=&quot;sha512-lbwH47 [rest of string was truncated]&quot;;.
+        /// </summary>
+        internal static string ManualInstallHTML {
+            get {
+                return ResourceManager.GetString("ManualInstallHTML", resourceCulture);
+            }
+        }
+        
+        
+        
+        
+        
         
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap SaveIconSmall {
+        internal static System.Drawing.Bitmap ShuffleIcon {
             get {
-                object obj = ResourceManager.GetObject("SaveIconSmall", resourceCulture);
+                object obj = ResourceManager.GetObject("ShuffleIcon", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Icon similar to (Icon).
-        /// </summary>
-        internal static System.Drawing.Icon server_icon_white {
-            get {
-                object obj = ResourceManager.GetObject("server_icon_white", resourceCulture);
-                return ((System.Drawing.Icon)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Icon similar to (Icon).
-        /// </summary>
-        internal static System.Drawing.Icon team_KX4_icon {
-            get {
-                object obj = ResourceManager.GetObject("team_KX4_icon", resourceCulture);
-                return ((System.Drawing.Icon)(obj));
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Icon similar to (Icon).
