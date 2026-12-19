@@ -187,6 +187,8 @@ namespace RBX_Alt_Manager.Classes
                         item.PerformClick();
                         return new { clicked = Clean(item.Text) };
                     });
+                case "exit": // quit Spawnline (installs and tests; the tray "Exit" item does the same)
+                    return UI(() => { Main.BeginInvoke((Action)Main.ExitApp); return (object)new { exiting = true }; });
                 case "close":
                     return UI(() => { var f = FindForm(q["window"]); if (f == Main) throw new Exception("use the tray to close Spawnline"); f.Close(); return (object)new { closed = f.Text }; });
                 case "screenshot":

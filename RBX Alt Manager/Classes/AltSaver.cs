@@ -20,8 +20,8 @@ namespace RBX_Alt_Manager.Classes
 
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
-        [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr process);
-        [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr process, int infoClass, ref PowerThrottling info, int size);
+        [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(Microsoft.Win32.SafeHandles.SafeProcessHandle process);
+        [DllImport("kernel32.dll")] static extern bool SetProcessInformation(Microsoft.Win32.SafeHandles.SafeProcessHandle process, int infoClass, ref PowerThrottling info, int size);
 
         [StructLayout(LayoutKind.Sequential)]
         struct PowerThrottling { public uint Version, ControlMask, StateMask; }
@@ -30,7 +30,7 @@ namespace RBX_Alt_Manager.Classes
         static void Efficiency(Process p, bool on)
         {
             var info = new PowerThrottling { Version = 1, ControlMask = 1, StateMask = on ? 1u : 0u };
-            try { SetProcessInformation(p.Handle, 4, ref info, Marshal.SizeOf(info)); } catch { }
+            try { using (var h = LimitedHandle.Open(p.Id, LimitedHandle.SetInformation)) if (h != null) SetProcessInformation(h, 4, ref info, Marshal.SizeOf(info)); } catch { }
         }
 
         /// <summary>UI timer tick (about every 0.5 s); cheap unless the front window changed.</summary>
@@ -74,7 +74,7 @@ namespace RBX_Alt_Manager.Classes
                 NextTrim = DateTime.UtcNow.AddMinutes(3);
                 var ids = Saved.ToList();
                 Trimming = true;
-                Task.Run(() => { foreach (int id in ids) try { using (var p = Process.GetProcessById(id)) EmptyWorkingSet(p.Handle); } catch { } Trimming = false; });
+                Task.Run(() => { foreach (int id in ids) try { using (var h = LimitedHandle.Open(id, LimitedHandle.QueryLimited | LimitedHandle.SetQuota)) if (h != null) EmptyWorkingSet(h); } catch { } Trimming = false; });
             }
         }
 

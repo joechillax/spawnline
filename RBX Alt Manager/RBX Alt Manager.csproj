@@ -357,6 +357,7 @@
     <Compile Include="Classes\RobloxInstaller.cs" />
     <Compile Include="Classes\PlayerLaunch.cs" />
     <Compile Include="Classes\McpClients.cs" />
+    <Compile Include="Classes\LimitedHandle.cs" />
     <Compile Include="Classes\ClientSettingsPatcher.cs" />
     <Compile Include="Classes\Cryptography.cs" />
     <Compile Include="Classes\MenuButton.cs">

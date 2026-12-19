@@ -12,7 +12,7 @@ namespace RBX_Alt_Manager.Classes
     /// <summary>Rejoins the same game when a client's Roblox log shows it disconnected for 30 s, or when it crashes.</summary>
     internal static class AutoRejoin
     {
-        class Client { public string Log, Tracker; public long Pos, Place; public DateTime? Lost; public bool Alerted; public Process P; }
+        class Client { public string Log, Tracker; public long Pos, Place; public DateTime? Lost; public bool Alerted; public Microsoft.Win32.SafeHandles.SafeProcessHandle H; } // H: query + wait rights only, kept open so the exit code stays readable
 
         static readonly Dictionary<int, Client> Clients = new Dictionary<int, Client>();
         static readonly Dictionary<string, List<DateTime>> Tries = new Dictionary<string, List<DateTime>>();
@@ -26,7 +26,7 @@ namespace RBX_Alt_Manager.Classes
 
         // Windows error codes (0xC0000005 access violation, ...) mean a crash. 0 = window closed, 1 = Task Manager,
         // 0xFFFFFFFF = ended by Spawnline itself (Process.Kill): none of those rejoin.
-        static bool Crashed(Process p) { try { uint code = unchecked((uint)p.ExitCode); return code >= 0x80000000 && code != 0xFFFFFFFF; } catch { return false; } }
+        static bool Crashed(uint code) => code >= 0x80000000 && code != 0xFFFFFFFF;
 
         /// <summary>Called from the 5 s client scan (background thread) with every (tracker id, process id) pair.</summary>
         public static void Check(List<KeyValuePair<string, int>> clients)
@@ -38,9 +38,9 @@ namespace RBX_Alt_Manager.Classes
             {
                 Clients.Remove(gone.Key);
                 var c = gone.Value;
-                bool exited; try { exited = c.P.HasExited; } catch { exited = false; }
-                if (!exited || !Crashed(c.P) || clients.Any(x => x.Key == c.Tracker)) continue;
-                string why = $"crashed (exit code 0x{unchecked((uint)c.P.ExitCode):X8})";
+                uint? code = LimitedHandle.ExitCode(c.H);
+                if (code == null || !Crashed(code.Value) || clients.Any(x => x.Key == c.Tracker)) continue;
+                string why = $"crashed (exit code 0x{code.Value:X8})";
                 bool rejoining = On && c.Place > 0 && Rejoin(c.Tracker, c.Place, why, 0);
                 Alerts.Send($"{Name(c.Tracker)} {why}." + (rejoining ? " Rejoining." : ""));
             }
@@ -51,8 +51,8 @@ namespace RBX_Alt_Manager.Classes
                 if (!Clients.TryGetValue(t.Value, out var c))
                 {
                     string log = FindLog(t.Value); if (log == null) continue;
-                    Process p; try { p = Process.GetProcessById(t.Value); var _ = p.Handle; } catch { continue; } // holding the handle keeps the exit code readable
-                    Clients[t.Value] = c = new Client { Log = log, Tracker = t.Key, P = p };
+                    var h = LimitedHandle.Open(t.Value, LimitedHandle.QueryLimited | LimitedHandle.Synchronize); if (h == null) continue; // holding the handle keeps the exit code readable
+                    Clients[t.Value] = c = new Client { Log = log, Tracker = t.Key, H = h };
                 }
                 Read(c);
                 if (c.Lost == null || c.Place <= 0 || (DateTime.UtcNow - c.Lost.Value).TotalSeconds < GraceSeconds) continue;

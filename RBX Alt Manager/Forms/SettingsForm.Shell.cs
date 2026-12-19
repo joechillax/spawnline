@@ -50,6 +50,7 @@ namespace RBX_Alt_Manager.Forms
             ["ScheduleTimeLabel"] = "Daily launch time, like 18:30. Empty = off.",
             ["ScheduleGroupLabel"] = "Group launched at that time. Each account joins its saved game, else the default game.",
             ["CloseAfterLabel"] = "Close clients Spawnline launched after this many hours. 0 = never.",
+            ["CloseActionButton"] = "What the X button does. In the background, Multi Roblox, Auto Rejoin and the Roblox launcher keep working. Click to change.",
             ["ClaudeControlCB"] = "Let an AI app (Claude, Cursor, VS Code, Codex...) control Spawnline through its MCP server (local only). Shows what it can do first.",
             ["PresenceCB"] = "Show online / in game status on the cards.",
             ["PresenceUpdateLabel"] = "Minutes between status refreshes.",
@@ -150,6 +151,7 @@ namespace RBX_Alt_Manager.Forms
                 return b;
             }
             SettingsLayoutPanel.Controls.Add(Cycle("ServerPickButton", "Random server", "ServerPick", Utilities.ServerPick, ("any", "Any"), ("fewest", "Fewest players"), ("ping", "Best ping")));
+            SettingsLayoutPanel.Controls.Add(Cycle("CloseActionButton", "When you close Spawnline", "CloseAction", "ask", ("ask", "Ask every time"), ("tray", "Run in background"), ("exit", "Close completely"))); // the X button (AccountManager.CloseChoice)
             SettingsLayoutPanel.Controls.Add(Cycle("GroupJoinButton", "Several accounts", "GroupJoin", "own", ("own", "Each own"), ("together", "Together"), ("spread", "Spread out")));
 
             CheckBox Toggle(string name, string text, string key, Action<bool> after = null)

@@ -43,12 +43,12 @@ namespace RBX_Alt_Manager.Classes
         };
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-        static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+        static extern bool QueryFullProcessImageName(Microsoft.Win32.SafeHandles.SafeProcessHandle process, int flags, System.Text.StringBuilder name, ref int size);
 
         /// <summary>Exe path of a process; works on 64-bit Roblox from 32-bit Spawnline (Process.MainModule throws there). Null when unknown.</summary>
         internal static string ProcessPath(Process p)
         {
-            try { var sb = new System.Text.StringBuilder(1024); int n = sb.Capacity; return QueryFullProcessImageName(p.Handle, 0, sb, ref n) ? sb.ToString(0, n) : null; }
+            try { using (var h = LimitedHandle.Open(p.Id, LimitedHandle.QueryLimited)) { if (h == null) return null; var sb = new System.Text.StringBuilder(1024); int n = sb.Capacity; return QueryFullProcessImageName(h, 0, sb, ref n) ? sb.ToString(0, n) : null; } }
             catch { return null; }
         }
 

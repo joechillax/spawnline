@@ -128,7 +128,6 @@ namespace RBX_Alt_Manager
             if (!General.Exists("AutoCookieRefresh")) General.Set("AutoCookieRefresh", "true");
             if (!General.Exists("AutoCloseLastProcess")) General.Set("AutoCloseLastProcess", "true");
             if (!General.Exists("EnableMultiRbx")) General.Set("EnableMultiRbx", "true");
-            if (!General.Exists("CloseToTray")) General.Set("CloseToTray", "true");
             if (!General.Exists("StartMinimized")) General.Set("StartMinimized", "false");
             if (!General.Exists("ShowPresence")) General.Set("ShowPresence", "true");
             if (!General.Exists("PresenceUpdateRate")) General.Set("PresenceUpdateRate", "5");
@@ -1542,12 +1541,10 @@ namespace RBX_Alt_Manager
 
         private void AccountManager_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (ShouldHideOnClose(e))
+            if (ShellBuilt && !ReallyExit && e.CloseReason == CloseReason.UserClosing)
             {
-                e.Cancel = true;
-                HideToTray();
-
-                return;
+                string choice = CloseChoice(); // the X button: ask, or the remembered choice
+                if (choice != "exit") { e.Cancel = true; if (choice == "tray") HideToTray(); return; }
             }
 
             if (IsDownloadingChromium && !Utilities.YesNoPrompt("Spawnline", $"{(PuppeteerSupported ? "Chromium" : "CefSharp")} is still being downloaded, exiting may corrupt your chromium installation and prevent account manager from working", "Exit anyways?", false))
