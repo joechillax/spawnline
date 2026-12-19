@@ -663,9 +663,26 @@ namespace RBX_Alt_Manager
                             // True once the client shows a window or is still running after 30 s (slow PC: never launch twice); false if it exited first.
                             bool WaitForWindow(Process p)
                             {
+                                string Exe = null; DateTime Since = DateTime.Now.AddSeconds(-2);
+                                try { Exe = p.StartInfo.FileName; Since = p.StartTime.AddMilliseconds(-500); } catch { }
                                 for (int i = 0; i < 120; i++)
                                 {
-                                    try { if (p.HasExited) return false; p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) return true; }
+                                    try
+                                    {
+                                        if (p.HasExited)
+                                        {
+                                            // newer Roblox players start a fresh copy of themselves and exit: follow that copy (same exe, started after ours)
+                                            Process Next = string.IsNullOrEmpty(Exe) || !File.Exists(Exe) ? null : Process.GetProcessesByName("RobloxPlayerBeta").FirstOrDefault(x =>
+                                            {
+                                                try { return x.Id != p.Id && x.StartTime >= Since && string.Equals(RobloxInstaller.ProcessPath(x), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); } catch { return false; }
+                                            });
+                                            if (Next == null) return false;
+                                            Program.Logger.Info($"Roblox handed the launch to process {Next.Id}");
+                                            p = Next; Exe = null; // follow it once
+                                            continue;
+                                        }
+                                        p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) return true;
+                                    }
                                     catch { return false; } // it exited between the checks
                                     System.Threading.Thread.Sleep(250);
                                 }
@@ -682,11 +699,15 @@ namespace RBX_Alt_Manager
                                 else if (AccountManager.General.Get<bool>("FastLaunch") && RobloxChannel.IsProduction) Direct = ClientSettingsPatcher.BootstrapperPlayer(true); // other channels: the launcher must fetch that build
                                 if (Direct != null)
                                 {
-                                    Started = WaitForWindow(Process.Start(new ProcessStartInfo(Direct, LaunchInfo.FileName) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Direct) }));
-                                    if (!Started)
+                                    // Spawnline's own Roblox gets 3 tries (a player can close at once while killed clients are still shutting down); never another launcher
+                                    for (int Try = 1; Try <= (RobloxInstaller.Enabled ? 3 : 1) && !Started; Try++)
                                     {
-                                        Program.Logger.Warn($"Fast launch: {Direct} closed early, launching through the bootstrapper");
-                                        if (GetAuthTicket(out string Fresh)) LaunchInfo.FileName = LaunchInfo.FileName.Replace(Ticket, Fresh); // the first try may have used the ticket
+                                        if (Try > 1) System.Threading.Thread.Sleep(2000);
+                                        Started = WaitForWindow(Process.Start(new ProcessStartInfo(Direct, LaunchInfo.FileName) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(Direct) }));
+                                        if (Started) break;
+                                        Program.Logger.Warn($"Launch try {Try}: {Direct} closed early" + (RobloxInstaller.Enabled ? "" : ", launching through the bootstrapper"));
+                                        string OldTicket = Ticket;
+                                        if (GetAuthTicket(out string Fresh)) { LaunchInfo.FileName = LaunchInfo.FileName.Replace(OldTicket, Fresh); Ticket = Fresh; } // the try may have used the ticket
                                     }
                                 }
                             }
@@ -696,7 +717,9 @@ namespace RBX_Alt_Manager
                             {
                                 // the bootstrapper's own command, so a link pointed at the player by Fast browser launch still goes through it
                                 ProcessStartInfo Boot = null;
-                                try { Boot = ClientSettingsPatcher.BootstrapperStart(LaunchInfo.FileName); } catch (Exception x) { Program.Logger.Warn("Bootstrapper command: " + x.Message); }
+                                if (RobloxInstaller.Enabled) // Spawnline's own launch window, never the launcher that was there before
+                                    Boot = new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Spawnline.exe"), $"--player \"{LaunchInfo.FileName}\"") { UseShellExecute = false };
+                                else try { Boot = ClientSettingsPatcher.BootstrapperStart(LaunchInfo.FileName); } catch (Exception x) { Program.Logger.Warn("Bootstrapper command: " + x.Message); }
                                 Process Launcher = Process.Start(Boot ?? LaunchInfo);
                                 bool IsPlayer = false;
                                 try { IsPlayer = Boot == null && Launcher != null && !Launcher.HasExited && Launcher.ProcessName.Equals("RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase); } catch { } // ProcessName throws once it exited

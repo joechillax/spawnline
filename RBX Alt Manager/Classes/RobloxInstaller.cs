@@ -42,6 +42,16 @@ namespace RBX_Alt_Manager.Classes
             ["extracontent-places.zip"] = @"ExtraContent\places\",
         };
 
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+
+        /// <summary>Exe path of a process; works on 64-bit Roblox from 32-bit Spawnline (Process.MainModule throws there). Null when unknown.</summary>
+        internal static string ProcessPath(Process p)
+        {
+            try { var sb = new System.Text.StringBuilder(1024); int n = sb.Capacity; return QueryFullProcessImageName(p.Handle, 0, sb, ref n) ? sb.ToString(0, n) : null; }
+            catch { return null; }
+        }
+
         internal class Package { public string Name, Md5; public long Packed, Size; }
 
         /// <summary>rbxPkgManifest.txt: "v0", then name / md5 / packed size / size for each package.</summary>
@@ -218,7 +228,8 @@ namespace RBX_Alt_Manager.Classes
         static void Cleanup(string keep)
         {
             var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in Process.GetProcessesByName("RobloxPlayerBeta")) using (p) try { used.Add(Path.GetDirectoryName(p.MainModule.FileName)); } catch { }
+            foreach (var p in Process.GetProcessesByName("RobloxPlayerBeta")) using (p) if (ProcessPath(p) is string f) used.Add(Path.GetDirectoryName(f));
+            if (Process.GetProcessesByName("RobloxPlayerBeta").Length > used.Count) return; // a client's folder is unknown: delete nothing
             try
             {
                 foreach (var d in new DirectoryInfo(VersionsDir).GetDirectories("version-*"))
@@ -292,7 +303,7 @@ namespace RBX_Alt_Manager.Classes
         {
             if (!Enabled) { Unregister(); return; }
             Register();
-            Watch = new System.Windows.Forms.Timer { Interval = 60000 }; // another launcher (Fishstrap, Bloxstrap, Roblox) may take the links back when it runs
+            Watch = new System.Windows.Forms.Timer { Interval = 10000 }; // another launcher (Fishstrap, Bloxstrap, Roblox) may take the links back when it runs
             Watch.Tick += (s, e) => { if (Enabled && !Registered()) Register(); };
             Watch.Start();
             Task.Run(async () =>

@@ -17,7 +17,7 @@ namespace RBX_Alt_Manager.Classes
         static IEnumerable<DirectoryInfo> VersionFolders()
         {
             var found = new List<string>();
-            try { foreach (var p in Process.GetProcessesByName("RobloxPlayerBeta")) try { found.Add(Path.GetDirectoryName(p.MainModule.FileName)); } catch { } } catch { }
+            try { foreach (var p in Process.GetProcessesByName("RobloxPlayerBeta")) if (RobloxInstaller.ProcessPath(p) is string f) found.Add(Path.GetDirectoryName(f)); } catch { }
             if (Registry.ClassesRoot.OpenSubKey(@"roblox\DefaultIcon")?.GetValue("") is string icon) try { found.Add(Path.GetDirectoryName(icon.Trim('"').Split(',')[0])); } catch { }
             if (RobloxInstaller.InstalledFolder() is string own) found.Add(own); // Spawnline's own Roblox
             foreach (var root in new[] { "Roblox" }.Concat(Bootstrappers).Select(n => Path.Combine(Local, n, "Versions")).Where(Directory.Exists))
