@@ -32,4 +32,4 @@ using System.Runtime.InteropServices;
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.26.0")] // Spawnline version: publish.ps1 sets it and tags the release v<major.minor.patch>
+[assembly: AssemblyFileVersion("1.0.0.0")] // Spawnline version: publish.ps1 sets it and tags the release v<major.minor.patch>
