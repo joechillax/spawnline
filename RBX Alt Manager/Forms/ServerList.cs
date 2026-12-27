@@ -255,7 +255,7 @@ namespace RBX_Alt_Manager
             {
                 try
                 {
-                    Favorites = JsonConvert.DeserializeObject<List<FavoriteGame>>(File.ReadAllText(FavGamesFN));
+                    Favorites = JsonConvert.DeserializeObject<List<FavoriteGame>>(File.ReadAllText(FavGamesFN)) ?? new List<FavoriteGame>(); // null: blank file after a PC crash
 
                     FavoritesListView.SetObjects(Favorites);
 
@@ -594,7 +594,7 @@ namespace RBX_Alt_Manager
             Favorites.RemoveAll(f => f.Details == null); // Past favorite games' GameDetails are cached anyways so no need to worry about this
 
             lock (SaveLock)
-                File.WriteAllText(FavGamesFN, JsonConvert.SerializeObject(Favorites));
+                Utilities.WriteFileSafe(FavGamesFN, JsonConvert.SerializeObject(Favorites));
         }
 
         public void AddFavoriteToList(FavoriteGame game)

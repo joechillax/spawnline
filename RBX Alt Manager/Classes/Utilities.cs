@@ -31,6 +31,30 @@ public static class Utilities
     [DllImport("wininet.dll")]
     private extern static bool InternetGetConnectedState(out int Description, int ReservedValue);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool MoveFileEx(string From, string To, int Flags);
+
+    // A PC crash during a plain File.Write leaves a file full of zero bytes: write a copy, flush it to the disk, then swap it in
+    public static void WriteFileSafe(string path, byte[] data)
+    {
+        string temp = path + ".tmp";
+
+        using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            file.Write(data, 0, data.Length);
+            file.Flush(true);
+        }
+
+        for (int i = 0; !MoveFileEx(temp, path, 0x1 | 0x8 /* replace existing, write through */); i++)
+        {
+            var error = new System.ComponentModel.Win32Exception();
+            if (i == 5) throw new IOException($"Could not save {path}: {error.Message}", error);
+            Thread.Sleep(50); // a virus scanner can hold the file for a moment
+        }
+    }
+
+    public static void WriteFileSafe(string path, string text) => WriteFileSafe(path, new UTF8Encoding(false).GetBytes(text));
+
     public static T Next<T>(this T src) where T : struct
     {
         if (!typeof(T).IsEnum) throw new ArgumentException(string.Format("Argument {0} is not an Enum", typeof(T).FullName));

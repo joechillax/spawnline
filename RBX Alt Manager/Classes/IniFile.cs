@@ -270,8 +270,7 @@ namespace RBX_Alt_Manager
 
             lock (SaveObject)
             {
-                using (var file = new StreamWriter(Path.Combine(Environment.CurrentDirectory, path)))
-                    Save(file);
+                Utilities.WriteFileSafe(Path.Combine(Environment.CurrentDirectory, path), ToString());
             }
         }
 

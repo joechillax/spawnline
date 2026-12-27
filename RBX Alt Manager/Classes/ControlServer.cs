@@ -34,8 +34,8 @@ namespace RBX_Alt_Manager.Classes
             if (Running) return;
             try
             {
-                Token = File.Exists(TokenPath) ? File.ReadAllText(TokenPath).Trim() : "";
-                if (Token.Length < 32) { Token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"); File.WriteAllText(TokenPath, Token); }
+                Token = File.Exists(TokenPath) ? File.ReadAllText(TokenPath).Trim('\0', ' ', '\r', '\n') : "";
+                if (Token.Length < 32) { Token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"); Utilities.WriteFileSafe(TokenPath, Token); }
                 Listener = new HttpListener();
                 Listener.Prefixes.Add($"http://localhost:{Port}/");
                 Listener.Start();

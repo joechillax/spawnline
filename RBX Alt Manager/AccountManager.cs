@@ -292,7 +292,7 @@ namespace RBX_Alt_Manager
 
             AccountsList ??= new List<Account>();
 
-            if (!EnteredPassword && AccountsList.Count == 0 && File.Exists($"{SaveFilePath}.backup") && File.ReadAllBytes($"{SaveFilePath}.backup") is byte[] BackupData && BackupData.Length > 0)
+            if (!EnteredPassword && AccountsList.Count == 0 && File.Exists($"{SaveFilePath}.backup") && File.ReadAllBytes($"{SaveFilePath}.backup") is byte[] BackupData && BackupData.Any(b => b != 0))
             {
                 var Header = new ReadOnlySpan<byte>(BackupData, 0, Cryptography.RAMHeader.Length);
 
@@ -328,6 +328,7 @@ namespace RBX_Alt_Manager
                 }
             }
 
+            AccountsList ??= new List<Account>(); // a damaged backup can read as null
             AccountsView.SetObjects(AccountsList);
             RefreshView();
 
@@ -353,17 +354,17 @@ namespace RBX_Alt_Manager
                 FileInfo OldFile = new FileInfo(SaveFilePath);
                 FileInfo Backup = new FileInfo($"{SaveFilePath}.backup");
 
-                if (!Backup.Exists || (Backup.Exists && (DateTime.Now - Backup.LastWriteTime).TotalMinutes > 60 * 8))
-                    File.WriteAllBytes(Backup.FullName, OldInfo);
+                if ((!Backup.Exists || (Backup.Exists && (DateTime.Now - Backup.LastWriteTime).TotalMinutes > 60 * 8)) && OldInfo.Any(b => b != 0)) // never replace a good backup with a blank file
+                    Utilities.WriteFileSafe(Backup.FullName, OldInfo);
 
                 if (!PasswordHash.IsEmpty)
-                    File.WriteAllBytes(SaveFilePath, Cryptography.Encrypt(SaveData, ProtectedData.Unprotect(PasswordHash.ToArray(), Array.Empty<byte>(), DataProtectionScope.CurrentUser)));
+                    Utilities.WriteFileSafe(SaveFilePath, Cryptography.Encrypt(SaveData, ProtectedData.Unprotect(PasswordHash.ToArray(), Array.Empty<byte>(), DataProtectionScope.CurrentUser)));
                 else
                 {
                     if (File.Exists(Path.Combine(Environment.CurrentDirectory, "NoEncryption.IUnderstandTheRisks.iautamor")))
-                        File.WriteAllBytes(SaveFilePath, Encoding.UTF8.GetBytes(SaveData));
+                        Utilities.WriteFileSafe(SaveFilePath, Encoding.UTF8.GetBytes(SaveData));
                     else
-                        File.WriteAllBytes(SaveFilePath, ProtectedData.Protect(Encoding.UTF8.GetBytes(SaveData), Entropy, DataProtectionScope.LocalMachine));
+                        Utilities.WriteFileSafe(SaveFilePath, ProtectedData.Protect(Encoding.UTF8.GetBytes(SaveData), Entropy, DataProtectionScope.LocalMachine));
                 }
             }
         }
@@ -809,7 +810,12 @@ namespace RBX_Alt_Manager
 
             if (File.Exists(RecentGamesFilePath))
             {
-                List<Game> Games = JsonConvert.DeserializeObject<List<Game>>(File.ReadAllText(RecentGamesFilePath));
+                List<Game> Games = null;
+                try { Games = JsonConvert.DeserializeObject<List<Game>>(File.ReadAllText(RecentGamesFilePath)); }
+                catch (Exception x) { Program.Logger.Error($"Could not read RecentGames.json: {x.Message}"); }
+
+                if (Games == null) return; // damaged or blank file: start with an empty list, the next game played writes a new one
+                Games.RemoveAll(g => g?.Details == null);
 
                 RGForm.LoadGames(Games);
 
@@ -839,7 +845,7 @@ namespace RBX_Alt_Manager
                 this.InvokeIfRequired(() => RecentGameAdded?.Invoke(this, new GameArgs(RG)));
 
                 lock (rgSaveLock)
-                    File.WriteAllText(RecentGamesFilePath, JsonConvert.SerializeObject(RecentGames));
+                    Utilities.WriteFileSafe(RecentGamesFilePath, JsonConvert.SerializeObject(RecentGames));
             }
         }
 
