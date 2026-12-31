@@ -44,13 +44,35 @@ class Program
         Assert(!R.Confirmed(line, 123, now.AddMinutes(1)), "old shutdown");
         Assert(!R.Confirmed(line + "\n! Joining game", 123, now), "new join");
         Assert(!R.Confirmed("[FLog::SingleSurfaceApp] leaveUGCGameInternal", 123, now), "leave alone");
-        string[] modes = { "destroy", "closing", "active", "minimized", "hidden", "reopen", "startup" };
+        string[] modes = { "destroy", "closing", "active", "minimized", "hidden", "reopen", "startup", "early", "offscreen" };
         var clients = Array.ConvertAll(modes, m => Process.Start(new ProcessStartInfo(exe, m) {
             UseShellExecute = false, CreateNoWindow = true }));
+        Assert(!R.Eligible(29, 1, true), "new player exempt from saver");
+        Assert(!R.Eligible(60, 0, true), "no game window exempt from saver");
+        Assert(!R.Eligible(62, 1, false), "late window gets a second scan");
+        Assert(R.Eligible(35, 1, true), "background saver eligible once loaded");
+        var early = new RBX_Alt_Manager.Classes.LaunchWindow();
+        var offscreen = new RBX_Alt_Manager.Classes.LaunchWindow();
+        var sw = Stopwatch.StartNew();
+        bool shown = false;
+        while (sw.ElapsedMilliseconds < 3500)
+        {
+            Thread.Sleep(100);
+            if (offscreen.Poll(clients[8].Id, false)) throw new Exception("Offscreen client revealed");
+            if (early.Poll(clients[7].Id, true)) { shown = true; break; }
+        }
+        Assert(shown, "hidden launch became visible and responsive");
+        Assert(!offscreen.Poll(clients[8].Id, false), "offscreen launch untouched");
         for (int i = 0; i < 25; i++)
         {
             Thread.Sleep(1000);
-            R.Check();
+            var visible = R.Check();
+            if (i == 1)
+            {
+                Assert(visible.Contains(clients[7].Id), "early window found during scan");
+                Assert(!visible.Contains(clients[6].Id), "other hidden player left alone");
+                Assert(!R.PastStartup(clients[2]), "no early efficiency mode");
+            }
             if (i == 12) foreach (var p in clients) Assert(!p.HasExited, "still alive during grace");
         }
         for (int i = 0; i < modes.Length; i++)
@@ -65,9 +87,9 @@ class Program
         var wc = new WClass { name = "WINDOWSCLIENT", proc = DefWindowProc };
         if (RegisterClass(ref wc) == 0) throw new Exception("window class");
         var h = CreateWindowEx(0x80, wc.name, "Spawnline test", unchecked((int)0x80000000), -5000, -5000,
-            10, 10, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            320, 240, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (h == IntPtr.Zero) throw new Exception("window");
-        if (mode != "startup") ShowWindow(h, mode == "minimized" ? 7 : 4);
+        if (mode != "startup" && mode != "early" && mode != "offscreen") ShowWindow(h, mode == "minimized" ? 7 : 4);
         for (int i = 0; i < 300; i++)
         {
             Application.DoEvents();

@@ -400,6 +400,7 @@
     <Compile Include="Classes\AltSaver.cs" />
     <Compile Include="Classes\Alerts.cs" />
     <Compile Include="Classes\ClientReaper.cs" />
+    <Compile Include="Classes\LaunchWindow.cs" />
     <Compile Include="Classes\ControlServer.cs" />
     <Compile Include="Classes\SelfUpdate.cs" />
     <Compile Include="Classes\RobloxTweaks.cs" />

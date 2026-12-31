@@ -128,15 +128,31 @@ namespace RBX_Alt_Manager.Classes
             }
         }
 
-        public static void Check()
+        // Publish completed scans only. The faster Alt Saver timer never enumerates windows.
+        static volatile Dictionary<int, long> warmed = new Dictionary<int, long>();
+        internal static bool PastStartup(Process p)
         {
+            if (!warmed.TryGetValue(p.Id, out long birth)) return false;
+            try { return p.StartTime.ToFileTimeUtc() == birth; }
+            catch { return false; }
+        }
+
+        internal static bool Eligible(double age, uint visible, bool previouslyVisible)
+            => age >= 30 && visible != 0 && previouslyVisible;
+
+        static HashSet<long> lastVisible = new HashSet<long>();
+        public static HashSet<int> Check()
+        {
+            var ready = new Dictionary<int, long>();
+            var visible = new HashSet<int>();
+            var births = new HashSet<long>();
             var snapshot = DateTime.UtcNow;
             var players = Process.GetProcessesByName("RobloxPlayerBeta");
             try
             {
                 var windows = players.ToDictionary(p => p.Id, p => new Windows());
                 foreach (int id in Watches.Keys.Where(id => !windows.ContainsKey(id)).ToArray()) Watches.Remove(id);
-                if (!Inspect(windows)) { Watches.Clear(); return; }
+                if (!Inspect(windows)) { Watches.Clear(); warmed = ready; lastVisible.Clear(); return visible; }
                 int session;
                 using (var self = Process.GetCurrentProcess()) session = self.SessionId;
                 foreach (var p in players)
@@ -146,7 +162,11 @@ namespace RBX_Alt_Manager.Classes
                         if (p.SessionId != session || p.HasExited || p.StartTime.ToUniversalTime() > snapshot) continue;
                         if (!Watches.TryGetValue(p.Id, out var watch)) Watches[p.Id] = watch = new Watch();
                         var w = windows[p.Id];
-                        if (watch.Due(p.StartTime.ToFileTimeUtc(), w.Visible, w.Protect, Clock.Elapsed.TotalSeconds, snapshot))
+                        var start = p.StartTime.ToUniversalTime();
+                        var birth = start.ToFileTimeUtc();
+                        if (w.Visible != 0) { visible.Add(p.Id); births.Add(birth); }
+                        if (Eligible((snapshot - start).TotalSeconds, w.Visible, lastVisible.Contains(birth))) ready[p.Id] = birth;
+                        if (watch.Due(birth, w.Visible, w.Protect, Clock.Elapsed.TotalSeconds, snapshot))
                             Finish(p.Id, watch);
                     }
                     catch (Exception x)
@@ -157,6 +177,9 @@ namespace RBX_Alt_Manager.Classes
                 }
             }
             finally { foreach (var p in players) p.Dispose(); }
+            lastVisible = births;
+            warmed = ready;
+            return visible;
         }
 
         delegate bool EnumProc(IntPtr h, IntPtr l);

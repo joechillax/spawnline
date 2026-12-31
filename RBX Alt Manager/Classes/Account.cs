@@ -665,7 +665,10 @@ namespace RBX_Alt_Manager
                             {
                                 string Exe = null; DateTime Since = DateTime.Now.AddSeconds(-2);
                                 try { Exe = p.StartInfo.FileName; Since = p.StartTime.AddMilliseconds(-500); } catch { }
-                                for (int i = 0; i < 120; i++)
+                                var timer = Stopwatch.StartNew();
+                                var window = new LaunchWindow();
+                                bool allowShow = !(AccountManager.General.Exists("TileOffscreen") && AccountManager.General.Get<bool>("TileOffscreen"));
+                                while (timer.ElapsedMilliseconds < 30000)
                                 {
                                     try
                                     {
@@ -679,13 +682,17 @@ namespace RBX_Alt_Manager
                                             if (Next == null) return false;
                                             Program.Logger.Info($"Roblox handed the launch to process {Next.Id}");
                                             p = Next; Exe = null; // follow it once
+                                            // Do not show a different account's hidden window during concurrent starts.
+                                            try { allowShow &= !string.IsNullOrEmpty(BrowserTrackerID) && Regex.Match(p.GetCommandLine() ?? "", TrackerPattern).Groups[1].Value == BrowserTrackerID; }
+                                            catch { allowShow = false; }
                                             continue;
                                         }
-                                        p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) return true;
+                                        if (window.Poll(p.Id, allowShow)) return true;
                                     }
-                                    catch { return false; } // it exited between the checks
-                                    System.Threading.Thread.Sleep(250);
+                                    catch { try { return !p.HasExited; } catch { return true; } } // never duplicate a live launch on a window query error
+                                    System.Threading.Thread.Sleep(100);
                                 }
+                                Program.Logger.Warn($"Roblox {p.Id}: no responsive game window within 30 seconds. Keeping the current launch.");
                                 return true;
                             }
 

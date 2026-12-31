@@ -72,6 +72,7 @@ namespace RBX_Alt_Manager
         internal static HashSet<string> RunningTrackers = new HashSet<string>();
         internal static bool IsRunning(Account a) => !string.IsNullOrEmpty(a?.BrowserTrackerID) && RunningTrackers.Contains(a.BrowserTrackerID);
         internal static bool IsPlaying(Account a) => a != null && (a.Presence?.userPresenceType == UserPresenceType.InGame || IsRunning(a));
+        internal static HashSet<string> WaitingForWindow = new HashSet<string>();
         private bool ScanningClients;
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -117,18 +118,21 @@ namespace RBX_Alt_Manager
             ScanningClients = true;
             try
             {
+                var waiting = new HashSet<string>();
                 var set = await Task.Run(() =>
                 {
-                    try { ClientReaper.Check(); } catch (Exception x) { Program.Logger.Warn("Client cleanup: " + x.Message); } // closed windows never leave a background process
+                    HashSet<int> visible = null;
+                    try { visible = ClientReaper.Check(); } catch (Exception x) { Program.Logger.Warn("Client cleanup: " + x.Message); } // closed windows never leave a background process
                     var found = new HashSet<string>(); var pids = new Dictionary<string, int>(); var all = new List<KeyValuePair<string, int>>();
                     using (var q = new System.Management.ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='RobloxPlayerBeta.exe'"))
                     using (var list = q.Get())
                         foreach (var o in list) { var m = System.Text.RegularExpressions.Regex.Match(o["CommandLine"]?.ToString() ?? "", Account.TrackerPattern); if (m.Success) { found.Add(m.Groups[1].Value); pids[m.Groups[1].Value] = Convert.ToInt32(o["ProcessId"]); all.Add(new KeyValuePair<string, int>(m.Groups[1].Value, Convert.ToInt32(o["ProcessId"]))); } }
+                    if (visible != null) foreach (var item in pids) if (!visible.Contains(item.Value)) waiting.Add(item.Key);
                     TrackerPids = pids;
                     try { AutoRejoin.Check(all); } catch (Exception x) { Program.Logger.Warn("Auto rejoin: " + x.Message); }
                     return found;
                 });
-                if (!set.SetEquals(RunningTrackers)) { RunningTrackers = set; UpdateCounts(); Invalidate(true); }
+                if (!set.SetEquals(RunningTrackers) || !waiting.SetEquals(WaitingForWindow)) { WaitingForWindow = waiting; RunningTrackers = set; UpdateCounts(); Invalidate(true); }
             }
             catch (Exception x) { Program.Logger.Warn("Client scan: " + x.Message); }
             finally { ScanningClients = false; }
@@ -1356,6 +1360,7 @@ namespace RBX_Alt_Manager
 
         public static (string, Color) StatusOf(Account a)
         {
+            if (AccountManager.WaitingForWindow.Contains(a.BrowserTrackerID ?? "")) return ("Opening window...", AccountManager.Pal.Amber);
             var p = a.Presence;
             if (p?.userPresenceType != UserPresenceType.InGame && AccountManager.IsRunning(a)) return ("In game", AccountManager.Pal.Green); // its client is open here; Roblox's presence lags
             if (p == null) return ("Offline", AccountManager.Pal.Grey);

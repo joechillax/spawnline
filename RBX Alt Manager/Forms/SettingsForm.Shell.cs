@@ -39,7 +39,7 @@ namespace RBX_Alt_Manager.Forms
             ["AutoRejoinCB"] = "When a Roblox client crashes, is kicked or loses connection (30 s), join the same game again. Closing a window yourself never rejoins.",
             ["TileOffscreenCB"] = "Tile with Roblox's own minimum window size. Windows may go past the screen edge instead of overlapping.",
             ["DisableImagesCB"] = "Skip game and server thumbnails to use less memory.",
-            ["AltSaverCB"] = "Every Roblox window except the one you use runs at low priority in Windows efficiency mode, is muted, and has its memory trimmed every 3 minutes.",
+            ["AltSaverCB"] = "Mutes background clients. After at least 30 seconds and two checks with a game window, background clients use low priority, efficiency mode and memory trimming.",
             ["FastLaunchCB"] = "Start the Roblox app directly instead of through your Roblox launcher. A few seconds faster per account. Falls back to the normal launch if it fails.",
             ["FastBrowserLaunchCB"] = "Play on roblox.com opens the Roblox app right away, so the site never switches to playing in the browser. Works while Spawnline is open.",
             ["SmoothFlagsCB"] = "Lowest textures, no grass, no anti-aliasing, simpler far-away parts. Only flags Roblox still allows. Applies to clients started after.",

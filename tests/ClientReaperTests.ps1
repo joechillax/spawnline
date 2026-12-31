@@ -7,7 +7,7 @@ $source = Get-Content "$PSScriptRoot/../RBX Alt Manager/Classes/ClientReaper.cs"
 $source = $source.Replace('"RobloxPlayerBeta"', '"' + $name + '"').Replace('Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)', 'AppDomain.CurrentDomain.BaseDirectory')
 if ($source.Contains('RobloxPlayerBeta') -or !$source.Contains('GetProcessesByName("' + $name + '")') -or $source.Contains('LocalApplicationData')) { throw 'Test isolation failed' }
 $source | Set-Content "$dir/ReaperTest.cs"
-& $csc /nologo /define:ISOLATED_REAPER_TEST /out:"$dir/$name.exe" "$dir/ReaperTest.cs" "$PSScriptRoot/ClientReaperTests.cs"
+& $csc /nologo /define:ISOLATED_REAPER_TEST /out:"$dir/$name.exe" "$dir/ReaperTest.cs" "$PSScriptRoot/ClientReaperTests.cs" "$PSScriptRoot/../RBX Alt Manager/Classes/LaunchWindow.cs"
 if ($LASTEXITCODE) { throw 'Build failed' }
 & "$dir/$name.exe"
 if ($LASTEXITCODE) { throw 'Cleanup tests failed' }

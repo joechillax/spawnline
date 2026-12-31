@@ -13,6 +13,7 @@ namespace RBX_Alt_Manager.Classes
         public static bool On => AccountManager.General.Exists("AltSaver") && AccountManager.General.Get<bool>("AltSaver");
 
         static readonly HashSet<int> Saved = new HashSet<int>(); // clients currently in saver mode
+        static readonly HashSet<int> Muted = new HashSet<int>();
         static int LastFront = -1;
         static DateTime NextTrim = DateTime.MinValue;
         static bool Trimming;
@@ -36,7 +37,7 @@ namespace RBX_Alt_Manager.Classes
         /// <summary>UI timer tick (about every 0.5 s); cheap unless the front window changed.</summary>
         public static void Tick()
         {
-            if (!On) { if (Saved.Count > 0 || Dirty) RestoreAll(); return; }
+            if (!On) { if (Saved.Count > 0 || Muted.Count > 0 || Dirty) RestoreAll(); return; }
 
             GetWindowThreadProcessId(GetForegroundWindow(), out int front);
             var clients = Process.GetProcessesByName("RobloxPlayerBeta");
@@ -54,19 +55,27 @@ namespace RBX_Alt_Manager.Classes
         {
             var live = new HashSet<int>(clients.Select(p => p.Id));
             Saved.RemoveWhere(id => !live.Contains(id));
+            Muted.RemoveWhere(id => !live.Contains(id));
 
             if (live.Contains(front)) LastFront = front; // another app in front (Spawnline, Discord...): the last Roblox you used stays awake
             foreach (var p in clients)
             {
-                bool save = p.Id != LastFront;
+                bool background = p.Id != LastFront;
+                if (background != Muted.Contains(p.Id))
+                {
+                    Audio.SetMute(p.Id, background);
+                    if (background) Muted.Add(p.Id); else Muted.Remove(p.Id);
+                }
+                // A joining player is in the background before it can even receive focus.
+                bool save = background && ClientReaper.PastStartup(p);
                 if (save != Saved.Contains(p.Id)) Apply(p, save);
             }
 
-            if (Saved.Count > 0) Dirty = true;
+            if (Saved.Count > 0 || Muted.Count > 0) Dirty = true;
             if (DateTime.UtcNow >= NextMute) // a client that starts its sound later gets muted too
             {
                 NextMute = DateTime.UtcNow.AddSeconds(10);
-                foreach (int id in Saved) Audio.SetMute(id, true);
+                foreach (int id in Muted) Audio.SetMute(id, true);
             }
 
             if (DateTime.UtcNow >= NextTrim && !Trimming)
@@ -82,7 +91,6 @@ namespace RBX_Alt_Manager.Classes
         {
             try { p.PriorityClass = save ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Normal; } catch { }
             Efficiency(p, save);
-            Audio.SetMute(p.Id, save);
             if (save) Saved.Add(p.Id); else Saved.Remove(p.Id);
         }
 
@@ -91,8 +99,12 @@ namespace RBX_Alt_Manager.Classes
         {
             bool all = Dirty; // after a crash Saved is empty: restore every client
             foreach (var p in Process.GetProcessesByName("RobloxPlayerBeta"))
-                using (p) if (all || Saved.Contains(p.Id)) Apply(p, false);
-            Saved.Clear(); LastFront = -1;
+                using (p)
+                {
+                    if (all || Saved.Contains(p.Id)) Apply(p, false);
+                    if (all || Muted.Contains(p.Id)) Audio.SetMute(p.Id, false);
+                }
+            Saved.Clear(); Muted.Clear(); LastFront = -1;
             Dirty = false;
         }
 

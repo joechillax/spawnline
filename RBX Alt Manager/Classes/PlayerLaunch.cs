@@ -54,8 +54,23 @@ namespace RBX_Alt_Manager.Classes
                     })));
                     status.Text = "Starting Roblox\u2026";
                     await Task.Run(() => { try { ClientSettingsPatcher.PatchSettings(); } catch (Exception x) { Program.Logger.Warn("Client settings: " + x.Message); } });
-                    Process.Start(new ProcessStartInfo(player, link.Length > 0 ? link : "--app") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(player) });
-                    await Task.Delay(600); // let the player window appear before this one goes
+                    using (var launched = Process.Start(new ProcessStartInfo(player, link.Length > 0 ? link : "--app") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(player) }))
+                    {
+                        form.Hide();
+                        if (launched != null && link.StartsWith("roblox-player:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // The player already started. A monitoring failure must never trigger another launch.
+                            try
+                            {
+                                var window = new LaunchWindow();
+                                var timer = Stopwatch.StartNew();
+                                bool show = !(AccountManager.General.Exists("TileOffscreen") && AccountManager.General.Get<bool>("TileOffscreen"));
+                                while (timer.ElapsedMilliseconds < 30000 && !launched.HasExited && !window.Poll(launched.Id, show))
+                                    await Task.Delay(100);
+                            }
+                            catch (Exception e2) { Program.Logger.Warn($"Window monitoring stopped: {e2.GetType().Name}"); }
+                        }
+                    }
                 }
                 catch (Exception x)
                 {
