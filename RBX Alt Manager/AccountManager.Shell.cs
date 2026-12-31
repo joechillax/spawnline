@@ -1108,6 +1108,28 @@ namespace RBX_Alt_Manager
             tileItem.DropDownOpening += (s, e) => { tileItem.DropDownItems.Clear(); tileItem.DropDownItems.AddRange(TileMenu().Items.Cast<ToolStripItem>().ToArray()); };
             tileItem.DropDownItems.Add("..."); // so the arrow shows
             menu.Items.Add(tileItem);
+            var report = menu.Items.Add("Roblox process report");
+            report.Click += async (s, e) =>
+            {
+                report.Enabled = false;
+                report.Text = "Measuring Roblox...";
+                try
+                {
+                    string summary = await Task.Run(BuildProcessReport);
+                    if (IsDisposed) return;
+                    using (var dialog = new Form { Text = "Roblox process report", StartPosition = FormStartPosition.CenterScreen,
+                        ClientSize = new Size(S(610), S(420)), BackColor = Pal.Bg, MinimizeBox = false })
+                    {
+                        dialog.Controls.Add(new TextBox { ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Both,
+                            WordWrap = false, Dock = DockStyle.Fill, BackColor = Pal.Bg, ForeColor = Pal.Text,
+                            Font = new Font("Consolas", 10), BorderStyle = BorderStyle.None, Text = summary, SelectionLength = 0 });
+                        dialog.Padding = new Padding(S(14));
+                        dialog.ShowDialog();
+                    }
+                }
+                catch (Exception x) { Program.Logger.Warn($"Process report: {x.Message}"); }
+                finally { if (!report.IsDisposed) { report.Text = "Roblox process report"; report.Enabled = true; } }
+            };
             menu.Items.Add(new ToolStripSeparator());
             TrayMulti = new ToolStripMenuItem("Multi Roblox") { CheckOnClick = true, Checked = General.Get<bool>("EnableMultiRbx") };
             TrayMulti.Click += (s, e) => SetMultiRoblox(TrayMulti.Checked);
@@ -1120,6 +1142,47 @@ namespace RBX_Alt_Manager
 
             Tray = new NotifyIcon { Icon = Icon, Text = "Spawnline", ContextMenuStrip = menu, Visible = true };
             Tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowFromTray(); };
+        }
+
+        internal static string BuildProcessReport()
+        {
+            var players = Process.GetProcessesByName("RobloxPlayerBeta");
+            var rows = new List<string>();
+            long total = 0;
+            try
+            {
+                var cpu = new Dictionary<int, double>();
+                foreach (var p in players)
+                    try { cpu[p.Id] = p.TotalProcessorTime.TotalSeconds; }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { }
+                var clock = Stopwatch.StartNew();
+                if (players.Length > 0) Thread.Sleep(2000);
+                foreach (var p in players)
+                {
+                    try
+                    {
+                        p.Refresh();
+                        if (p.HasExited) continue;
+                        var started = p.StartTime;
+                        var memory = p.WorkingSet64 / 1048576;
+                        string usage = cpu.TryGetValue(p.Id, out double first)
+                            ? ((p.TotalProcessorTime.TotalSeconds - first) / clock.Elapsed.TotalSeconds / Environment.ProcessorCount).ToString("P1") : "?";
+                        string window = p.MainWindowHandle == IntPtr.Zero ? "none found" : "present";
+                        rows.Add($"{started:yyyy-MM-dd HH:mm:ss}  {p.Id,7}  {usage,8}  {memory,7}  {window}");
+                        total += memory;
+                    }
+                    catch (System.ComponentModel.Win32Exception) { rows.Add($"Access restricted for PID {p.Id}"); }
+                    catch (InvalidOperationException) { } // exited while sampling
+                }
+            }
+            finally { foreach (var p in players) p.Dispose(); }
+            rows.Sort(StringComparer.Ordinal);
+            return string.Join(Environment.NewLine, new[] {
+                $"Roblox players: {rows.Count}    Measured RAM: {total} MB", "",
+                "Started locally          PID       CPU   RAM MB  Main window"
+            }.Concat(rows).Concat(new[] { "", "Compare start times before and after switching accounts.",
+                "A missing window alone does not mean a process is stuck." }));
         }
 
         private void HideToTray()
@@ -1171,6 +1234,17 @@ namespace RBX_Alt_Manager
         }
 
         // ---------- Account health ----------
+        // Missing, blank or malformed end dates do not invalidate the moderation verdict.
+        internal static DateTime? ModerationEnd(JToken token)
+        {
+            if (token?.Type == JTokenType.Date) return token.Value<DateTime>();
+            if (token?.Type != JTokenType.String) return null;
+            if (DateTimeOffset.TryParse((string)token, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var end))
+                return end.UtcDateTime;
+            return null;
+        }
+
         // Logged out: the cookie no longer authenticates. Banned: Roblox terminated the account (isBanned) or it has an active moderation (not-approved).
         private async void CheckAccountHealth()
         {
@@ -1180,31 +1254,42 @@ namespace RBX_Alt_Manager
 
             try
             {
-                foreach (Account a in AccountsList.ToArray())
+                int checkedCount = 0;
+                var accounts = AccountsList.ToArray();
+                foreach (Account a in accounts)
                 {
-                    var state = (Health.Ok, "");
-
-                    var me = await UsersClient.ExecuteAsync(a.MakeRequest("v1/users/authenticated"));
-                    if (me.StatusCode == System.Net.HttpStatusCode.Unauthorized) state = (Health.NeedsLogin, "Logged out. Log in again to use this account.");
-
-                    var user = await UsersClient.ExecuteAsync(new RestSharp.RestRequest($"v1/users/{a.UserID}"));
-                    string name = user.IsSuccessful ? Obj(user.Content)?.Value<string>("name") : null;
-                    if (!string.IsNullOrEmpty(name) && name != a.Username) { a.Username = name; renamed = true; } // the username was changed on Roblox
-                    if (user.IsSuccessful && Obj(user.Content)?.Value<bool?>("isBanned") == true)
-                        state = (Health.Banned, "Banned (terminated) by Roblox.");
-                    else if (state.Item1 == Health.Ok)
+                    try
                     {
-                        var mod = await UsersClient.ExecuteAsync(a.MakeRequest("https://usermoderation.roblox.com/v1/not-approved"));
-                        if (mod.IsSuccessful && !string.IsNullOrWhiteSpace(mod.Content) && mod.Content.Trim() != "{}" && Obj(mod.Content) is JObject m && m.HasValues)
-                        {
-                            string type = m.Value<string>("punishmentTypeDescription") ?? "Moderated";
-                            DateTime? end = m.Value<DateTime?>("endDate");
-                            state = (Health.Banned, $"{type}{(end.HasValue && end.Value.Year > 2000 ? " until " + end.Value.ToLocalTime().ToString("g") : "")}.");
-                        }
-                    }
+                        var state = (Health.Ok, "");
 
-                    if (me.StatusCode != 0 || user.StatusCode != 0) AccountHealth[a.UserID] = state; // 0 = no network: keep the previous verdict
+                        var me = await UsersClient.ExecuteAsync(a.MakeRequest("v1/users/authenticated"));
+                        if (me.StatusCode == System.Net.HttpStatusCode.Unauthorized) state = (Health.NeedsLogin, "Logged out. Log in again to use this account.");
+
+                        var user = await UsersClient.ExecuteAsync(new RestSharp.RestRequest($"v1/users/{a.UserID}"));
+                        string name = user.IsSuccessful ? Obj(user.Content)?.Value<string>("name") : null;
+                        if (!string.IsNullOrEmpty(name) && name != a.Username) { a.Username = name; renamed = true; } // the username was changed on Roblox
+                        if (user.IsSuccessful && Obj(user.Content)?.Value<bool?>("isBanned") == true)
+                            state = (Health.Banned, "Banned (terminated) by Roblox.");
+                        else if (state.Item1 == Health.Ok)
+                        {
+                            var mod = await UsersClient.ExecuteAsync(a.MakeRequest("https://usermoderation.roblox.com/v1/not-approved"));
+                            if (mod.IsSuccessful && !string.IsNullOrWhiteSpace(mod.Content) && mod.Content.Trim() != "{}" && Obj(mod.Content) is JObject m && m.HasValues)
+                            {
+                                string type = m.Value<string>("punishmentTypeDescription") ?? "Moderated";
+                                DateTime? end = ModerationEnd(m["endDate"]);
+                                state = (Health.Banned, $"{type}{(end.HasValue && end.Value.Year > 2000 ? " until " + end.Value.ToLocalTime().ToString("g") : "")}.");
+                            }
+                        }
+
+                        if (me.StatusCode != 0 || user.StatusCode != 0) AccountHealth[a.UserID] = state; // 0 = no network: keep the previous verdict
+                        checkedCount++;
+                    }
+                    catch (Exception x)
+                    {
+                        Program.Logger.Warn($"Account health check skipped one account ({x.GetType().Name}).");
+                    }
                 }
+                Program.Logger.Info($"Account health pass completed: {checkedCount}/{accounts.Length} processed.");
             }
             catch (Exception x) { Program.Logger.Error($"Account health check: {x.Message}"); }
             finally { CheckingHealth = false; }
